@@ -23,10 +23,12 @@ COPY --from=dependencies --chown=www-data:www-data /app /app
 COPY --from=assets --chown=www-data:www-data /app/public/build /app/public/build
 COPY --chown=www-data:www-data Caddyfile /etc/frankenphp/Caddyfile
 RUN setcap CAP_NET_BIND_SERVICE=+eip /usr/local/bin/frankenphp \
-    && chown -R www-data:www-data /config/caddy /data/caddy /app/storage /app/bootstrap/cache /app/public/uploads
+    && chown -R www-data:www-data /config/caddy /data/caddy /app/storage /app/bootstrap/cache /app/public/uploads \
+    && sed -i 's/\r$//' /app/entrypoint.sh \
+    && chmod +x /app/entrypoint.sh
 # Jangan jalankan `php artisan config:cache` saat build: env dibaca saat runtime.
 RUN php artisan event:cache && php artisan view:cache
 ENV PORT=80 APP_ENV=production APP_DEBUG=false APP_TIMEZONE=Asia/Jakarta LOG_CHANNEL=stderr \
     CACHE_STORE=database SESSION_DRIVER=database QUEUE_CONNECTION=sync
 USER www-data
-CMD ["sh", "-c", "php artisan migrate --force && php -r \"require 'vendor/autoload.php'; \\$app = require 'bootstrap/app.php'; \\$app->make(Illuminate\\Contracts\\Console\\Kernel::class)->bootstrap(); if (\\App\\Models\\User::count() === 0) { \\Illuminate\\Support\\Facades\\Artisan::call('db:seed', ['--class' => 'CampusSpaceSeeder', '--force' => true]); }\" && exec frankenphp run --config /etc/frankenphp/Caddyfile"]
+CMD ["/bin/sh", "/app/entrypoint.sh"]
