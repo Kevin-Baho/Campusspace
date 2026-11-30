@@ -246,7 +246,7 @@ export default function HomePage({ stats, featuredFacilities, recentReviews }) {
                     </div>
 
                     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                        {featuredFacilities?.map((f) => (
+                        {(Array.isArray(featuredFacilities) ? featuredFacilities : []).map((f) => (
                             <div
                                 key={f.id}
                                 className="bg-white dark:bg-[#0B132B] rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col"
@@ -282,7 +282,7 @@ export default function HomePage({ stats, featuredFacilities, recentReviews }) {
                                     </div>
 
                                     {/* Amenities */}
-                                    {f.amenities?.length > 0 && (
+                                    {Array.isArray(f.amenities) && f.amenities.length > 0 && (
                                         <div className="flex flex-wrap gap-1">
                                             {f.amenities.slice(0, 3).map((a) => (
                                                 <span key={a.id} className="text-[10px] px-2 py-0.5 rounded-full bg-slate-100 dark:bg-slate-800 text-slate-600 dark:text-slate-400">

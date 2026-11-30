@@ -36,14 +36,16 @@ class PublicController extends Controller
             return Facility::with(['amenities', 'units' => fn ($q) => $q->where('is_active', true)])
                 ->where('is_active', true)
                 ->take(6)
-                ->get();
+                ->get()
+                ->values();
         });
 
         $recentReviews = \Illuminate\Support\Facades\Cache::remember('public_recent_reviews', 30, function () {
             return BookingReview::with(['user', 'facility'])
                 ->latest('created_at')
                 ->take(4)
-                ->get();
+                ->get()
+                ->values();
         });
 
         return Inertia::render('Public/Home', [
