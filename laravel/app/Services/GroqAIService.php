@@ -96,7 +96,18 @@ DATA REAL-TIME:
         $trimmedHistory = array_slice($history, -4);
         $messages = array_merge([['role' => 'system', 'content' => $system]], $trimmedHistory);
 
-        // Optimasi Guzzle IPv4 + TCP_NODELAY + max_tokens 220 untuk kecepatan respons kilat
+        $model = (string) config('services.groq.model', 'openai/gpt-oss-20b');
+        $payload = [
+            'model' => $model,
+            'messages' => $messages,
+            'temperature' => 0.5,
+            'max_tokens' => 1024,
+        ];
+        if (str_contains($model, 'gpt-oss')) {
+            $payload['reasoning_effort'] = 'low';
+        }
+
+        // Optimasi Guzzle IPv4 + TCP_NODELAY untuk kecepatan respons kilat
         $res = Http::withToken($key)
             ->withOptions([
                 'force_ip_resolve' => 'v4',
@@ -105,15 +116,10 @@ DATA REAL-TIME:
                 ],
             ])
             ->timeout((int) config('services.groq.timeout', 15))
-            ->post(rtrim(config('services.groq.base_url'), '/') . '/chat/completions', [
-                'model' => config('services.groq.model'), // openai/gpt-oss-20b via Groq LPU
-                'messages' => $messages,
-                'temperature' => 0.5,
-                'max_tokens' => 220,
-            ]);
+            ->post(rtrim(config('services.groq.base_url'), '/') . '/chat/completions', $payload);
 
         if (!$res->successful()) {
-            Log::warning('Groq error', ['status' => $res->status()]);
+            Log::warning('Groq error', ['status' => $res->status(), 'body' => $res->body()]);
             throw new \RuntimeException('Layanan AI sedang tidak tersedia.');
         }
 
