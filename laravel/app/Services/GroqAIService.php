@@ -96,15 +96,17 @@ DATA REAL-TIME:
         $trimmedHistory = array_slice($history, -4);
         $messages = array_merge([['role' => 'system', 'content' => $system]], $trimmedHistory);
 
-        $model = (string) config('services.groq.model', 'openai/gpt-oss-20b');
+        $model = (string) config('services.groq.model', 'qwen/qwen3.8-27b');
         $payload = [
-            'model' => $model,
-            'messages' => $messages,
+            'model'       => $model,
+            'messages'    => $messages,
             'temperature' => 0.5,
-            'max_tokens' => 1024,
+            'max_tokens'  => 220,
         ];
+        // Model reasoning (gpt-oss) butuh reasoning_effort + token ekstra
         if (str_contains($model, 'gpt-oss')) {
             $payload['reasoning_effort'] = 'low';
+            $payload['max_tokens'] = 1024;
         }
 
         // Optimasi Guzzle IPv4 + TCP_NODELAY untuk kecepatan respons kilat
