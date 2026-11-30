@@ -106,7 +106,7 @@ DATA REAL-TIME:
             ])
             ->timeout((int) config('services.groq.timeout', 15))
             ->post(rtrim(config('services.groq.base_url'), '/') . '/chat/completions', [
-                'model' => config('services.groq.model'), // Tetap menggunakan qwen/qwen3.8-27b
+                'model' => config('services.groq.model'), // openai/gpt-oss-20b via Groq LPU
                 'messages' => $messages,
                 'temperature' => 0.5,
                 'max_tokens' => 220,
