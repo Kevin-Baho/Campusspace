@@ -29,9 +29,16 @@ class AIController extends Controller
 
         try {
             $reply = $ai->reply($user, $history);
-            if ($reply === '') throw new \RuntimeException('Jawaban kosong.');
+            // Jika jawaban kosong, beri fallback yang tetap membantu
+            if (trim($reply) === '') {
+                $reply = 'Maaf, saya tidak bisa memproses pertanyaan itu. Coba tanya tentang ketersediaan library, saung, atau ruangan kampus ya! 😊';
+            }
         } catch (\Throwable $e) {
-            report($e);
+            \Illuminate\Support\Facades\Log::error('AIController error: ' . $e->getMessage(), [
+                'exception' => get_class($e),
+                'file' => $e->getFile(),
+                'line' => $e->getLine(),
+            ]);
             $reply = 'Maaf, AI Assistant sedang tidak dapat dihubungi. Anda tetap bisa memesan fasilitas lewat menu Library, Saung, atau Room.';
         }
         $conv->messages()->create(['role' => 'assistant', 'content' => $reply]);

@@ -101,7 +101,7 @@ DATA REAL-TIME:
             'model'       => $model,
             'messages'    => $messages,
             'temperature' => 0.5,
-            'max_tokens'  => 220,
+            'max_tokens'  => 512,
         ];
         // Model reasoning (gpt-oss) butuh reasoning_effort + token ekstra
         if (str_contains($model, 'gpt-oss')) {
@@ -109,28 +109,31 @@ DATA REAL-TIME:
             $payload['max_tokens'] = 1024;
         }
 
-        // Optimasi Guzzle IPv4 + TCP_NODELAY untuk kecepatan respons kilat
         $res = Http::withToken($key)
-            ->withOptions([
-                'force_ip_resolve' => 'v4',
-                'curl' => [
-                    CURLOPT_TCP_NODELAY => true,
-                ],
-            ])
-            ->timeout((int) config('services.groq.timeout', 15))
+            ->timeout((int) config('services.groq.timeout', 20))
             ->post(rtrim(config('services.groq.base_url'), '/') . '/chat/completions', $payload);
 
         if (!$res->successful()) {
-            Log::warning('Groq error', ['status' => $res->status(), 'body' => $res->body()]);
-            throw new \RuntimeException('Layanan AI sedang tidak tersedia.');
+            Log::warning('Groq error', [
+                'status' => $res->status(),
+                'body'   => $res->body(),
+                'model'  => $model,
+            ]);
+            throw new \RuntimeException('Groq API error: ' . $res->status());
         }
 
-        $rawReply = trim((string) data_get($res->json(), 'choices.0.message.content', ''));
-        
-        // Pembersihan instan simbol markdown sisa
+        // Ambil content — model qwen kadang mengembalikan string kosong di content
+        // tapi mengisi di field 'reasoning'; fallback ke field tersebut jika perlu.
+        $json = $res->json();
+        $rawReply = trim((string) data_get($json, 'choices.0.message.content', ''));
+        if ($rawReply === '') {
+            $rawReply = trim((string) data_get($json, 'choices.0.message.reasoning', ''));
+        }
+
+        // Pembersihan simbol markdown sisa
         $cleanReply = preg_replace('/\*\*(.*?)\*\*/', '$1', $rawReply);
-        $cleanReply = preg_replace('/^#+\s*/m', '', $cleanReply);
-        
-        return $cleanReply;
+        $cleanReply = preg_replace('/^#+\s*/m', '', $cleanReply ?? '');
+
+        return $cleanReply ?? '';
     }
 }
