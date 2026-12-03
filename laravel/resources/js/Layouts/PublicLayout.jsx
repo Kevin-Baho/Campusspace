@@ -1,10 +1,9 @@
 import { Link, usePage } from '@inertiajs/react';
 import { useState, useEffect } from 'react';
 import FormattedText from '@/Components/FormattedText';
-import { 
-    Menu, X, Sun, Moon, ArrowRight, BookOpen, Home, Building2, 
-    CalendarCheck, HelpCircle, Info, Sparkles, LogIn, UserPlus, 
-    ExternalLink, Layers, CheckCircle2, ChevronRight
+import {
+    Menu, X, Sun, Moon, ArrowRight,
+    Sparkles, LogIn, UserPlus, ChevronRight
 } from 'lucide-react';
 
 export default function PublicLayout({ children, title = 'CampusSpace' }) {
@@ -59,6 +58,7 @@ export default function PublicLayout({ children, title = 'CampusSpace' }) {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json',
+                    'Accept': 'application/json',
                     'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') || ''
                 },
                 body: JSON.stringify({
@@ -66,6 +66,9 @@ export default function PublicLayout({ children, title = 'CampusSpace' }) {
                     history: newHistory.slice(-6)
                 })
             });
+            if (!res.ok) {
+                throw new Error(`HTTP ${res.status}`);
+            }
             const data = await res.json();
             setAiMessages([...newHistory, { role: 'assistant', content: data.reply || 'Informasi fasilitas tersedia di halaman fasilitas kami.' }]);
         } catch (err) {
@@ -118,7 +121,6 @@ export default function PublicLayout({ children, title = 'CampusSpace' }) {
                             <Link
                                 key={link.name}
                                 href={link.href}
-                                prefetch
                                 className="px-3 py-1.5 rounded-lg text-sm font-medium text-slate-600 hover:text-blue-600 dark:text-slate-300 dark:hover:text-white hover:bg-slate-100 dark:hover:bg-slate-800/60 transition-colors"
                             >
                                 {link.name}
@@ -168,16 +170,18 @@ export default function PublicLayout({ children, title = 'CampusSpace' }) {
                         )}
                     </div>
 
-                    {/* Mobile Hamburger Button */}
-                    <div className="flex sm:hidden items-center gap-2">
+                    {/* Mobile & Tablet Hamburger Button */}
+                    <div className="flex md:hidden items-center gap-2">
                         <button
                             onClick={toggleTheme}
-                            className="p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300"
+                            aria-label="Ganti tema"
+                            className="sm:hidden p-2 rounded-xl border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 text-slate-600 dark:text-slate-300"
                         >
                             {isDark ? <Sun size={16} className="text-amber-400" /> : <Moon size={16} />}
                         </button>
                         <button
                             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+                            aria-label="Menu navigasi"
                             className="p-2 rounded-xl text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-slate-800"
                         >
                             {mobileMenuOpen ? <X size={22} /> : <Menu size={22} />}
@@ -210,7 +214,7 @@ export default function PublicLayout({ children, title = 'CampusSpace' }) {
                                     href={route('dashboard')}
                                     className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-xs shadow"
                                 >
-                                    Dashboard Mahasiswa <ArrowRight size={14} />
+                                    {auth.user.role === 'student' ? 'Dashboard Mahasiswa' : 'Panel Manajemen'} <ArrowRight size={14} />
                                 </Link>
                             ) : (
                                 <div className="grid grid-cols-2 gap-2 pt-1">
@@ -301,7 +305,7 @@ export default function PublicLayout({ children, title = 'CampusSpace' }) {
             {/* Public AI Assistant Modal */}
             {showAiModal && (
                 <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-                    <div className="bg-white dark:bg-[#0B132B] rounded-3xl w-full max-w-lg shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col h-[520px] overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+                    <div className="bg-white dark:bg-[#0B132B] rounded-3xl w-full max-w-lg shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col h-[520px] max-h-[85dvh] overflow-hidden animate-in fade-in zoom-in-95 duration-200">
                         {/* Header */}
                         <div className="px-5 py-4 bg-slate-900 dark:bg-slate-900 border-b border-slate-800 text-white flex items-center justify-between">
                             <div className="flex items-center gap-2.5">

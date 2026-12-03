@@ -1,12 +1,14 @@
 import { router, usePage } from '@inertiajs/react';
 import { Link } from '@inertiajs/react';
-import { Star, Trash2 } from 'lucide-react';
+import { Trash2 } from 'lucide-react';
+import { useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
 
 function Stars({ n }) {
+    const count = Math.min(5, Math.max(0, Number(n) || 0));
     return (
         <span className="text-amber-400">
-            {'★'.repeat(n)}{'☆'.repeat(5 - n)}
+            {'★'.repeat(count)}{'☆'.repeat(5 - count)}
         </span>
     );
 }
@@ -21,6 +23,8 @@ function relativeTime(d) {
 
 export default function Reviews({ reviews }) {
     const isAdmin = usePage().props.auth?.user?.role === 'admin';
+    const [busyId, setBusyId] = useState(null);
+    const rows = Array.isArray(reviews?.data) ? reviews.data : [];
 
     return (
         <AdminLayout title="Reviews">
@@ -29,7 +33,7 @@ export default function Reviews({ reviews }) {
                 <p className="text-sm text-slate-500 dark:text-slate-400">Review dari mahasiswa untuk fasilitas kampus.</p>
             </div>
 
-            {reviews.data.length === 0 ? (
+            {rows.length === 0 ? (
                 <div className="text-center py-16">
                     <div className="text-5xl mb-4">⭐</div>
                     <p className="font-semibold text-slate-700 dark:text-slate-200">Belum ada review</p>
@@ -37,7 +41,7 @@ export default function Reviews({ reviews }) {
                 </div>
             ) : (
                 <div className="space-y-3">
-                    {reviews.data.map((r) => (
+                    {rows.map((r) => (
                         <div key={r.id} className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm p-4 flex items-start gap-3">
                             {/* Avatar */}
                             <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-500 flex items-center justify-center text-white text-sm font-bold flex-shrink-0">
@@ -57,8 +61,13 @@ export default function Reviews({ reviews }) {
                                         <span className="text-xs text-slate-400">{relativeTime(r.created_at)}</span>
                                         {isAdmin && (
                                             <button
-                                                onClick={() => confirm('Hapus review ini?') && router.delete(route('admin.reviews.destroy', r.id), { preserveScroll: true })}
-                                                className="p-1.5 rounded-lg border border-red-200 dark:border-red-800 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition"
+                                                disabled={busyId === r.id}
+                                                onClick={() => {
+                                                    if (!confirm('Hapus review ini?')) return;
+                                                    setBusyId(r.id);
+                                                    router.delete(route('admin.reviews.destroy', r.id), { preserveScroll: true, onFinish: () => setBusyId(null) });
+                                                }}
+                                                className="p-1.5 rounded-lg border border-red-200 dark:border-red-800 text-red-500 hover:bg-red-50 dark:hover:bg-red-900/20 transition disabled:opacity-50"
                                             >
                                                 <Trash2 size={13} />
                                             </button>
@@ -75,7 +84,7 @@ export default function Reviews({ reviews }) {
             )}
 
             {/* Pagination */}
-            {reviews.links?.length > 3 && (
+            {reviews?.links?.length > 3 && (
                 <div className="flex items-center justify-center gap-1 mt-6">
                     {reviews.links.map((link, i) => (
                         link.url ? (

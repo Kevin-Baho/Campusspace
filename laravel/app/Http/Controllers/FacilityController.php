@@ -19,6 +19,7 @@ class FacilityController extends Controller
         $data = $request->validate([
             'start_time' => ['nullable', 'date_format:H:i'], 'end_time' => ['nullable', 'date_format:H:i'],
             'min_capacity' => ['nullable', 'integer', 'min:1'], 'amenity' => ['nullable', 'string', 'max:100'],
+            'q' => ['nullable', 'string', 'max:100'],
         ]);
 
         $start = $end = null;
@@ -33,7 +34,7 @@ class FacilityController extends Controller
         $ratings = BookingReview::selectRaw('facility_id, AVG(rating) as avg_rating, COUNT(*) as total')
             ->whereIn('facility_id', $units->pluck('facility_id')->unique())->groupBy('facility_id')->get()->keyBy('facility_id');
 
-        $takenByUnit = [];
+        $takenByUnit = (object) [];
         if (in_array($category, ['saung', 'library'], true) && $units->isNotEmpty()) {
             $takenByUnit = Booking::active()
                 ->whereIn('facility_unit_id', $units->pluck('id'))

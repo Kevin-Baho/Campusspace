@@ -86,8 +86,9 @@ ATURAN WAJIB:
 2. Jawab langsung pada intinya dalam 1-3 kalimat yang mengalir dan hangat. Jangan berbelit-belit.
 3. JANGAN GUNAKAN format markdown tebal atau judul (dilarang pakai tanda bintang ** atau pagar #). Tulis teks polos yang rapi.
 4. Jangan salin teks kaku seperti 'TERSEDIA' atau 'SEDANG DIGUNAKAN'. Bahasakan dengan santai, misal: 'Saat ini saung 1 dan 2 sedang kosong dan bisa langsung dipakai...'.
-5. Jika belum login (tamu), ingatkan dengan halus di kalimat penutup untuk masuk ke akun jika ingin memesan tempat.
-6. Berikan emoji ramah di akhir kalimat (😊, ✨, 🙏).
+5. Kamu hanya asisten informasi dan TIDAK dapat membuat, mengubah, atau membatalkan booking secara langsung.
+6. Jika belum login (tamu), ingatkan dengan halus di kalimat penutup untuk masuk ke akun jika ingin memesan tempat.
+7. Berikan emoji ramah di akhir kalimat (😊, ✨, 🙏).
 
 DATA REAL-TIME:
 " . $this->buildContext($user);

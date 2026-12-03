@@ -1,5 +1,5 @@
 export default function BarChart({ data, label = 'd', value = 'total' }) {
-    if (!data?.length) return <p className="text-sm text-gray-500">Belum ada data.</p>;
+    if (!Array.isArray(data) || !data.length) return <p className="text-sm text-gray-500">Belum ada data.</p>;
     const max = Math.max(...data.map((d) => Number(d[value])), 1);
     return (
         <div className="flex h-40 items-end gap-1.5" role="img" aria-label="Grafik tren booking">

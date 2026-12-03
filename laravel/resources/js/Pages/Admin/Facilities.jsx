@@ -1,6 +1,7 @@
 import { router, useForm } from '@inertiajs/react';
 import { Link } from '@inertiajs/react';
 import { Building2, Plus, Power, Pencil } from 'lucide-react';
+import { useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
 
 const categoryColors = {
@@ -10,17 +11,21 @@ const categoryColors = {
 };
 
 export default function Facilities({ facilities }) {
-    const { data, setData, processing, errors, reset } = useForm({
-        category: 'room', name: '', location: '', floor: '', capacity: '', description: '', is_active: true, amenitiesText: '',
+    const { data, setData, transform, post, processing, errors, reset } = useForm({
+        category: 'room', name: '', location: '', floor: '', capacity: '', is_active: true, amenitiesText: '',
     });
+    const [busyId, setBusyId] = useState(null);
+    const rows = Array.isArray(facilities?.data) ? facilities.data : [];
 
     const submit = (e) => {
         e.preventDefault();
-        router.post(
-            route('admin.facilities.store'),
-            { ...data, amenities: data.amenitiesText.split(',').map((x) => x.trim()).filter(Boolean) },
-            { onSuccess: () => reset() }
-        );
+        transform((current) => ({
+            ...current,
+            amenities: String(current.amenitiesText || '').split(',').map((x) => x.trim()).filter(Boolean),
+        }));
+        post(route('admin.facilities.store'), {
+            onSuccess: () => reset(),
+        });
     };
 
     return (
@@ -90,11 +95,11 @@ export default function Facilities({ facilities }) {
                             </tr>
                         </thead>
                         <tbody>
-                            {facilities.data.map((f) => (
+                            {rows.map((f) => (
                                 <tr key={f.id} className="border-t border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/30 transition">
                                     <td className="p-3">
                                         <div className="font-medium text-slate-800 dark:text-white">{f.name}</div>
-                                        {f.amenities?.length > 0 && (
+                                        {Array.isArray(f.amenities) && f.amenities.length > 0 && (
                                             <div className="text-xs text-slate-400 mt-0.5">{f.amenities.map((a) => a.name).join(', ')}</div>
                                         )}
                                     </td>
@@ -103,22 +108,32 @@ export default function Facilities({ facilities }) {
                                             {f.category}
                                         </span>
                                     </td>
-                                    <td className="p-3 text-slate-600 dark:text-slate-300">{f.units_count}</td>
+                                    <td className="p-3 text-slate-600 dark:text-slate-300">{f.units_count ?? 0}</td>
                                     <td className="p-3">
                                         <span className={`text-xs font-semibold px-2.5 py-1 rounded-full ${f.is_active ? 'bg-green-100 dark:bg-green-900/40 text-green-700 dark:text-green-400' : 'bg-slate-100 dark:bg-slate-700 text-slate-500'}`}>
                                             {f.is_active ? '● Aktif' : '○ Nonaktif'}
                                         </span>
                                     </td>
-                                    <td className="p-3 text-right space-x-1">
+                                    <td className="p-3 text-right space-x-1 whitespace-nowrap">
                                         <button
-                                            onClick={() => { const name = prompt('Nama fasilitas', f.name); if (name) router.patch(route('admin.facilities.update', f.id), { category: f.category, name, is_active: f.is_active, amenities: f.amenities.map((a) => a.name) }, { preserveScroll: true }); }}
-                                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-700 transition"
+                                            disabled={busyId === f.id}
+                                            onClick={() => {
+                                                const name = prompt('Nama fasilitas', f.name);
+                                                if (!name) return;
+                                                setBusyId(f.id);
+                                                router.patch(route('admin.facilities.update', f.id), { category: f.category, name, is_active: f.is_active, amenities: (f.amenities || []).map((a) => a.name) }, { preserveScroll: true, onFinish: () => setBusyId(null) });
+                                            }}
+                                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 text-xs font-medium hover:bg-slate-50 dark:hover:bg-slate-700 transition disabled:opacity-50"
                                         >
                                             <Pencil size={11} /> Ubah
                                         </button>
                                         <button
-                                            onClick={() => router.patch(route('admin.facilities.update', f.id), { category: f.category, name: f.name, is_active: !f.is_active, amenities: f.amenities.map((a) => a.name) }, { preserveScroll: true })}
-                                            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border text-xs font-medium transition ${f.is_active ? 'border-amber-200 dark:border-amber-800 text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20' : 'border-green-200 dark:border-green-800 text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20'}`}
+                                            disabled={busyId === f.id}
+                                            onClick={() => {
+                                                setBusyId(f.id);
+                                                router.patch(route('admin.facilities.update', f.id), { category: f.category, name: f.name, is_active: !f.is_active, amenities: (f.amenities || []).map((a) => a.name) }, { preserveScroll: true, onFinish: () => setBusyId(null) });
+                                            }}
+                                            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded-xl border text-xs font-medium transition disabled:opacity-50 ${f.is_active ? 'border-amber-200 dark:border-amber-800 text-amber-600 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-900/20' : 'border-green-200 dark:border-green-800 text-green-600 dark:text-green-400 hover:bg-green-50 dark:hover:bg-green-900/20'}`}
                                         >
                                             <Power size={11} /> {f.is_active ? 'Nonaktifkan' : 'Aktifkan'}
                                         </button>
@@ -131,7 +146,7 @@ export default function Facilities({ facilities }) {
             </div>
 
             {/* Pagination */}
-            {facilities.links?.length > 3 && (
+            {facilities?.links?.length > 3 && (
                 <div className="flex items-center justify-center gap-1 mt-4">
                     {facilities.links.map((link, i) => (
                         link.url ? (

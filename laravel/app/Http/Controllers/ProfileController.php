@@ -3,11 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Support\CampusCache;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -33,11 +35,12 @@ class ProfileController extends Controller
         $validated = $request->safe()->except(['avatar', 'remove_avatar']);
         $user->fill($validated);
 
-        if ($user->isDirty('email')) {
+        $emailChanged = $user->isDirty('email');
+        if ($emailChanged) {
             $user->email_verified_at = null;
         }
 
-        $deleteOldAvatar = function (?string $avatarPath) {
+        $deleteAvatarFile = function (?string $avatarPath) {
             if ($avatarPath && str_starts_with($avatarPath, '/uploads/avatars/')) {
                 $full = public_path(ltrim($avatarPath, '/'));
                 if (is_file($full)) {
@@ -46,8 +49,11 @@ class ProfileController extends Controller
             }
         };
 
+        $oldAvatarToDelete = null;
+        $newUploadedPath = null;
+
         if ($request->boolean('remove_avatar')) {
-            $deleteOldAvatar($user->avatar);
+            $oldAvatarToDelete = $user->avatar;
             $user->avatar = null;
         }
 
@@ -57,13 +63,30 @@ class ProfileController extends Controller
                 mkdir($dir, 0755, true);
             }
             $file = $request->file('avatar');
-            $filename = 'avatar_' . $user->id . '_' . time() . '.' . $file->getClientOriginalExtension();
+            $ext = $file->extension() ?: 'jpg';
+            $filename = 'avatar_' . $user->id . '_' . time() . '_' . Str::random(8) . '.' . $ext;
             $file->move($dir, $filename);
-            $deleteOldAvatar($user->avatar);
-            $user->avatar = '/uploads/avatars/' . $filename;
+            $newUploadedPath = '/uploads/avatars/' . $filename;
+            $oldAvatarToDelete = $oldAvatarToDelete ?? $user->avatar;
+            $user->avatar = $newUploadedPath;
         }
 
-        $user->save();
+        try {
+            $user->save();
+        } catch (\Throwable $e) {
+            if ($newUploadedPath) {
+                $deleteAvatarFile($newUploadedPath);
+            }
+            throw $e;
+        }
+
+        if ($oldAvatarToDelete && $oldAvatarToDelete !== $user->avatar) {
+            $deleteAvatarFile($oldAvatarToDelete);
+        }
+
+        if ($emailChanged && $user instanceof MustVerifyEmail) {
+            $user->sendEmailVerificationNotification();
+        }
 
         return Redirect::route('profile.edit')->with('success', 'Profil berhasil diperbarui.');
     }
@@ -78,10 +101,21 @@ class ProfileController extends Controller
         ]);
 
         $user = $request->user();
+        $avatar = $user->avatar;
 
         Auth::logout();
 
         $user->delete();
+
+        if ($avatar && str_starts_with($avatar, '/uploads/avatars/')) {
+            $full = public_path(ltrim($avatar, '/'));
+            if (is_file($full)) {
+                @unlink($full);
+            }
+        }
+
+        CampusCache::forgetBookingRelated();
+        CampusCache::forgetReviewRelated();
 
         $request->session()->invalidate();
         $request->session()->regenerateToken();

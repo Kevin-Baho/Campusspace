@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Booking;
 use App\Models\BookingReview;
+use App\Support\CampusCache;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
@@ -24,6 +25,7 @@ class ReviewController extends Controller
             'booking_id' => $booking->id, 'user_id' => $request->user()->id,
             'facility_id' => $booking->unit->facility_id, 'rating' => $data['rating'], 'comment' => $data['comment'] ?? null,
         ]);
+        CampusCache::forgetReviewRelated();
         return back()->with('success', 'Terima kasih atas ulasan Anda.');
     }
 }

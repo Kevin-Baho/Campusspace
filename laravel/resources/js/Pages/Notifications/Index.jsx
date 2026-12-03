@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { Bell, BellOff, Check, Info, Star } from 'lucide-react';
+import { Check } from 'lucide-react';
 import { useState } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
 
@@ -28,19 +28,21 @@ function relativeTime(dateStr) {
 export default function Index({ items }) {
     const isAdmin = usePage().props.auth?.user?.role === 'admin';
     const [tab, setTab] = useState('all');
+    const [busy, setBusy] = useState(false);
+    const rows = Array.isArray(items?.data) ? items.data : [];
 
-    const filtered = items.data.filter((n) => {
+    const filtered = rows.filter((n) => {
         if (tab === 'unread') return !n.read_at;
         if (tab === 'read') return !!n.read_at;
         return true;
     });
 
-    const unreadCount = items.data.filter((n) => !n.read_at).length;
+    const unreadCount = rows.filter((n) => !n.read_at).length;
 
     return (
         <AppLayout title="Notifikasi">
             {/* Header */}
-            <div className="flex items-center justify-between mb-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
                 <div>
                     <h1 className="text-xl font-bold text-slate-800 dark:text-white">Notifikasi</h1>
                     {unreadCount > 0 && (
@@ -49,8 +51,12 @@ export default function Index({ items }) {
                 </div>
                 {unreadCount > 0 && (
                     <button
-                        onClick={() => router.post(route('notifications.readAll'), {}, { preserveScroll: true })}
-                        className="flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-700 font-medium border border-blue-200 dark:border-blue-700 px-3 py-1.5 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-900/20 transition"
+                        disabled={busy}
+                        onClick={() => {
+                            setBusy(true);
+                            router.post(route('notifications.readAll'), {}, { preserveScroll: true, onFinish: () => setBusy(false) });
+                        }}
+                        className="flex items-center gap-1.5 text-sm text-blue-600 hover:text-blue-700 font-medium border border-blue-200 dark:border-blue-700 px-3 py-1.5 rounded-xl hover:bg-blue-50 dark:hover:bg-blue-900/20 transition disabled:opacity-50"
                     >
                         <Check size={15} /> Tandai Semua Dibaca
                     </button>
@@ -58,9 +64,9 @@ export default function Index({ items }) {
             </div>
 
             {/* Tabs */}
-            <div className="flex gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl mb-5 w-fit">
+            <div className="flex flex-wrap gap-1 p-1 bg-slate-100 dark:bg-slate-800 rounded-2xl mb-5 w-fit max-w-full">
                 {[
-                    { key: 'all', label: `Semua (${items.data.length})` },
+                    { key: 'all', label: `Semua (${rows.length})` },
                     { key: 'unread', label: `Belum Dibaca (${unreadCount})` },
                     { key: 'read', label: 'Sudah Dibaca' },
                 ].map((t) => (
@@ -125,8 +131,12 @@ export default function Index({ items }) {
                                             )}
                                             {!n.read_at && (
                                                 <button
-                                                    onClick={() => router.post(route('notifications.read', n.id), {}, { preserveScroll: true })}
-                                                    className="text-xs text-blue-600 hover:text-blue-700 font-medium"
+                                                    disabled={busy}
+                                                    onClick={() => {
+                                                        setBusy(true);
+                                                        router.post(route('notifications.read', n.id), {}, { preserveScroll: true, onFinish: () => setBusy(false) });
+                                                    }}
+                                                    className="text-xs text-blue-600 hover:text-blue-700 font-medium disabled:opacity-50"
                                                 >
                                                     Tandai dibaca
                                                 </button>
@@ -141,11 +151,11 @@ export default function Index({ items }) {
             )}
 
             {/* Pagination */}
-            {items.links?.length > 3 && (
-                <div className="flex items-center justify-center gap-1 mt-6">
+            {items?.links?.length > 3 && (
+                <div className="flex flex-wrap items-center justify-center gap-1 mt-6">
                     {items.links.map((link, i) => (
                         link.url ? (
-                            <a
+                            <Link
                                 key={i}
                                 href={link.url}
                                 className={`px-3 py-2 rounded-xl text-sm font-medium transition ${link.active ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm' : 'border border-slate-200 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:bg-slate-50 dark:hover:bg-slate-700'}`}

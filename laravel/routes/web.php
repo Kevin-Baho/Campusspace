@@ -1,3 +1,4 @@
+
 <?php
 
 use App\Http\Controllers\Admin;
@@ -24,7 +25,9 @@ RateLimiter::for('checkin', fn (Request $r) => Limit::perMinute(20)->by($r->user
 | PUBLIC ROUTES (Accessible without authentication)
 |--------------------------------------------------------------------------
 */
+
 Route::get('/', [PublicController::class, 'home'])->name('public.home');
+
 Route::get('/public-facilities', [PublicController::class, 'facilities'])->name('public.facilities');
 Route::get('/public-facilities/{id}', [PublicController::class, 'facilityDetail'])->name('public.facilityDetail');
 Route::get('/availability', [PublicController::class, 'availability'])->name('public.availability');
@@ -38,6 +41,7 @@ Route::post('/public-ai-chat', [PublicController::class, 'aiMessage'])->middlewa
 | PROTECTED USER ROUTES (Authentication Required)
 |--------------------------------------------------------------------------
 */
+
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
@@ -73,6 +77,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
 | PROTECTED STAFF & ADMIN ROUTES
 |--------------------------------------------------------------------------
 */
+
 Route::middleware(['auth', 'verified', EnsureRole::class . ':admin,staff'])->prefix('admin')->name('admin.')->group(function () {
     Route::get('/', Admin\DashboardController::class)->name('dashboard');
     Route::get('/bookings', [Admin\BookingController::class, 'index'])->name('bookings.index');

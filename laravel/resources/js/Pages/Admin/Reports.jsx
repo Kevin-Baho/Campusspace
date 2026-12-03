@@ -1,14 +1,15 @@
 import { router } from '@inertiajs/react';
 import { useState } from 'react';
-import { BarChart2, Calendar, Download } from 'lucide-react';
+import { BarChart2 } from 'lucide-react';
 import AdminLayout from '@/Layouts/AdminLayout';
 
 export default function Reports({ perUnit, from, to }) {
     const [r, setR] = useState({ from: from || '', to: to || '' });
+    const rows = Array.isArray(perUnit) ? perUnit : [];
 
-    const totalBookings = perUnit.reduce((s, u) => s + Number(u.total), 0);
-    const totalAttended = perUnit.reduce((s, u) => s + Number(u.attended), 0);
-    const totalExpired = perUnit.reduce((s, u) => s + Number(u.expired), 0);
+    const totalBookings = rows.reduce((s, u) => s + Number(u.total), 0);
+    const totalAttended = rows.reduce((s, u) => s + Number(u.attended), 0);
+    const totalExpired = rows.reduce((s, u) => s + Number(u.expired), 0);
     const attendRate = totalBookings > 0 ? Math.round((totalAttended / totalBookings) * 100) : 0;
 
     return (
@@ -85,7 +86,7 @@ export default function Reports({ perUnit, from, to }) {
                             </tr>
                         </thead>
                         <tbody>
-                            {perUnit.map((u, i) => {
+                            {rows.map((u, i) => {
                                 const rate = u.total > 0 ? Math.round((u.attended / u.total) * 100) : 0;
                                 return (
                                     <tr key={u.code} className={`border-t border-slate-100 dark:border-slate-700 ${i % 2 === 1 ? 'bg-slate-50/50 dark:bg-slate-700/20' : ''}`}>
@@ -101,7 +102,7 @@ export default function Reports({ perUnit, from, to }) {
                                     </tr>
                                 );
                             })}
-                            {perUnit.length === 0 && (
+                            {rows.length === 0 && (
                                 <tr>
                                     <td colSpan="5" className="p-8 text-center text-slate-400">Tidak ada data untuk rentang tanggal ini.</td>
                                 </tr>

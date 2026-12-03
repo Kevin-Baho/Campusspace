@@ -18,10 +18,10 @@ class DashboardController extends Controller
         $user = $request->user();
         $assignedCategory = $user->isStaff() ? $user->assigned_category : null;
 
-        $trend = Booking::selectRaw('DATE(booking_date) as d, COUNT(*) as total')
+        $trend = Booking::selectRaw('booking_date as d, COUNT(*) as total')
             ->when($assignedCategory, fn ($q, $cat) => $q->whereHas('unit.facility', fn ($f) => $f->where('category', $cat)))
             ->where('booking_date', '>=', now()->subDays(13)->toDateString())
-            ->groupBy('d')->orderBy('d')->get();
+            ->groupBy('booking_date')->orderBy('booking_date')->get();
 
         $usage = Booking::join('facility_units', 'facility_units.id', '=', 'bookings.facility_unit_id')
             ->join('facilities', 'facilities.id', '=', 'facility_units.facility_id')
@@ -31,16 +31,20 @@ class DashboardController extends Controller
 
         $facilityQuery = Facility::when($assignedCategory, fn ($q, $cat) => $q->where('category', $cat));
         $unitQuery = FacilityUnit::when($assignedCategory, fn ($q, $cat) => $q->whereHas('facility', fn ($f) => $f->where('category', $cat)));
-        $bookingQuery = Booking::when($assignedCategory, fn ($q, $cat) => $q->whereHas('unit.facility', fn ($f) => $f->where('category', $cat)));
+        $bookingAgg = Booking::when($assignedCategory, fn ($q, $cat) => $q->whereHas('unit.facility', fn ($f) => $f->where('category', $cat)))
+            ->selectRaw('COUNT(*) as total')
+            ->selectRaw("SUM(CASE WHEN status IN ('confirmed', 'checked_in') THEN 1 ELSE 0 END) as active")
+            ->selectRaw("SUM(CASE WHEN status = 'completed' THEN 1 ELSE 0 END) as completed")
+            ->first();
 
         return Inertia::render('Admin/Dashboard', [
             'stats' => [
                 'users' => $user->isAdmin() ? User::count() : User::where('role', 'student')->count(),
                 'facilities' => (clone $facilityQuery)->count(),
                 'units' => (clone $unitQuery)->count(),
-                'bookings' => (clone $bookingQuery)->count(),
-                'active' => (clone $bookingQuery)->whereIn('status', ['confirmed', 'checked_in'])->count(),
-                'completed' => (clone $bookingQuery)->where('status', 'completed')->count(),
+                'bookings' => (int) ($bookingAgg->total ?? 0),
+                'active' => (int) ($bookingAgg->active ?? 0),
+                'completed' => (int) ($bookingAgg->completed ?? 0),
             ],
             'trend' => $trend,
             'usage' => $usage,

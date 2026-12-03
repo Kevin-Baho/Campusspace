@@ -6,6 +6,7 @@ use App\Models\Booking;
 use App\Models\FacilityUnit;
 use App\Models\SystemSetting;
 use App\Models\User;
+use App\Support\CampusCache;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -122,6 +123,8 @@ class BookingService
                 );
             }
 
+            CampusCache::forgetBookingRelated();
+
             return $booking;
         });
     }
@@ -135,6 +138,7 @@ class BookingService
             }
             $b->update(['status' => 'confirmed']);
             $this->notifications->forBooking($b, 'booking_confirmed', 'Booking disetujui admin', "Booking {$b->unit?->code} telah disetujui oleh admin.");
+            CampusCache::forgetBookingRelated();
             return $b;
         });
     }
@@ -149,6 +153,7 @@ class BookingService
             }
             $b->update(['status' => 'cancelled', 'cancelled_at' => now()]);
             $this->notifications->forBooking($b, 'booking_cancelled', 'Booking dibatalkan', 'Booking Anda telah dibatalkan.');
+            CampusCache::forgetBookingRelated();
             return $b;
         });
     }
@@ -187,14 +192,26 @@ class BookingService
                 }
             });
 
-        // Pengingat: booking confirmed yang mulai dalam <= 5 menit, sekali saja.
-        Booking::where('status', 'confirmed')->whereNotNull('checkin_deadline_at')->whereNull('reminder_sent_at')
-            ->where('starts_at', '<=', $now->copy()->addMinutes(5))->where('starts_at', '>=', $now->copy()->subMinutes(1))
-            ->get()->each(function (Booking $b) use (&$reminded) {
-                $b->update(['reminder_sent_at' => now()]);
-                $reminded++;
-                $this->notifications->forBooking($b, 'checkin_reminder', 'Pengingat check-in', "Segera scan QR di unit {$b->unit->code}. Batas check-in {$b->checkin_deadline_at->format('H:i')}.");
+        // Pengingat: booking confirmed yang mulai dalam <= 5 menit, sekali saja (atomik).
+        Booking::with('unit')
+            ->where('status', 'confirmed')
+            ->whereNotNull('checkin_deadline_at')
+            ->whereNull('reminder_sent_at')
+            ->where('starts_at', '<=', $now->copy()->addMinutes(5))
+            ->where('starts_at', '>=', $now->copy()->subMinutes(1))
+            ->get()
+            ->each(function (Booking $b) use (&$reminded) {
+                $updated = Booking::whereKey($b->id)->whereNull('reminder_sent_at')->update(['reminder_sent_at' => now()]);
+                if ($updated) {
+                    $reminded++;
+                    $code = $b->unit?->code ?? '-';
+                    $this->notifications->forBooking($b, 'checkin_reminder', 'Pengingat check-in', "Segera scan QR di unit {$code}. Batas check-in {$b->checkin_deadline_at->format('H:i')}.");
+                }
             });
+
+        if ($expired > 0 || $completed > 0) {
+            CampusCache::forgetBookingRelated();
+        }
 
         return compact('expired', 'completed', 'reminded');
     }

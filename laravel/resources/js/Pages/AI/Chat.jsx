@@ -1,46 +1,84 @@
 import { router, useForm } from '@inertiajs/react';
-import { Send, Trash2, Bot, Sparkles, User, RefreshCw } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { Send, Trash2, Bot, Sparkles, User } from 'lucide-react';
+import { memo, useEffect, useRef, useState } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
 import FormattedText from '@/Components/FormattedText';
 import { Button, inputCls } from '@/Components/UI';
 
+const ChatMessage = memo(function ChatMessage({ m }) {
+  return (
+    <div
+      className={`flex items-start gap-3 ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
+    >
+      {m.role !== 'user' && (
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white shadow-xs">
+          <Bot className="h-4 w-4" />
+        </div>
+      )}
+
+      <div
+        className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-xs ${
+          m.role === 'user'
+            ? 'rounded-tr-xs bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-medium shadow-blue-500/20'
+            : 'rounded-tl-xs border border-slate-100 bg-slate-50 text-slate-800 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-200'
+        }`}
+      >
+        <FormattedText content={m.content} />
+      </div>
+
+      {m.role === 'user' && (
+        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">
+          <User className="h-4 w-4" />
+        </div>
+      )}
+    </div>
+  );
+});
+
 export default function Chat({ messages = [] }) {
   const { data, setData, post, processing, errors, reset } = useForm({ message: '' });
+  const [quickSending, setQuickSending] = useState(false);
   const endRef = useRef(null);
+  const busy = processing || quickSending;
+  const safeMessages = Array.isArray(messages) ? messages : [];
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, processing]);
+  }, [safeMessages.length, busy]);
 
   const send = (e) => {
     e?.preventDefault();
-    if (!data.message.trim() || processing) return;
+    if (!data.message.trim() || busy) return;
     post(route('ai.message'), {
       preserveScroll: true,
-      onSuccess: () => reset()
+      onSuccess: () => reset(),
     });
   };
 
   const sendPrompt = (text) => {
-    setData('message', text);
-    post(route('ai.message'), {
-      data: { message: text },
-      preserveScroll: true,
-      onSuccess: () => reset()
-    });
+    if (!text?.trim() || busy) return;
+    setQuickSending(true);
+    router.post(
+      route('ai.message'),
+      { message: text },
+      {
+        preserveScroll: true,
+        onSuccess: () => reset(),
+        onFinish: () => setQuickSending(false),
+      }
+    );
   };
 
   const samplePrompts = [
     'Rekomendasi ruang rapat untuk 10 orang',
     'Bagaimana cara booking saung?',
     'Kapan batas waktu check-in QR?',
-    'Tampilkan kursi perpustakaan yang kosong sekarang'
+    'Tampilkan kursi perpustakaan yang kosong sekarang',
   ];
 
   return (
     <AppLayout title="AI Assistant">
-      <div className="mx-auto flex h-[calc(100vh-10rem)] max-w-4xl flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-lg dark:border-slate-700 dark:bg-[#0F172A]">
+      <div className="mx-auto flex h-[calc(100dvh-10rem)] min-h-[420px] max-w-4xl flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-lg dark:border-slate-700 dark:bg-[#0F172A]">
         {/* Assistant Header */}
         <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-5 py-3.5 dark:border-slate-700/80 dark:bg-[#0A0F1E]">
           <div className="flex items-center gap-3">
@@ -74,7 +112,7 @@ export default function Chat({ messages = [] }) {
 
         {/* Chat Scroll Area */}
         <div className="flex-1 space-y-4 overflow-y-auto p-4 sm:p-6">
-          {/* Default Welcome Mascot & Suggestion Pills (Matching Mockup Image 1 Screen 6) */}
+          {/* Default Welcome Mascot & Suggestion Pills */}
           <div className="rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50/60 to-indigo-50/40 p-4 dark:border-slate-700/80 dark:from-slate-800/90 dark:to-slate-800/70">
             <div className="flex items-start gap-3">
               <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white shadow-xs">
@@ -97,8 +135,9 @@ export default function Chat({ messages = [] }) {
                       <button
                         key={i}
                         type="button"
+                        disabled={busy}
                         onClick={() => sendPrompt(prompt)}
-                        className="rounded-xl border border-blue-200/80 bg-white px-3 py-1.5 text-left text-xs font-semibold text-blue-700 shadow-2xs transition hover:border-blue-400 hover:bg-blue-50 active:scale-95 dark:border-slate-600/80 dark:bg-slate-900/90 dark:text-blue-300 dark:hover:border-blue-500/60 dark:hover:bg-slate-700"
+                        className="rounded-xl border border-blue-200/80 bg-white px-3 py-1.5 text-left text-xs font-semibold text-blue-700 shadow-2xs transition hover:border-blue-400 hover:bg-blue-50 active:scale-95 disabled:opacity-50 dark:border-slate-600/80 dark:bg-slate-900/90 dark:text-blue-300 dark:hover:border-blue-500/60 dark:hover:bg-slate-700"
                       >
                         {prompt}
                       </button>
@@ -110,37 +149,12 @@ export default function Chat({ messages = [] }) {
           </div>
 
           {/* Messages Flow */}
-          {messages.map((m) => (
-            <div
-              key={m.id}
-              className={`flex items-start gap-3 ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
-            >
-              {m.role !== 'user' && (
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white shadow-xs">
-                  <Bot className="h-4 w-4" />
-                </div>
-              )}
-
-              <div
-                className={`max-w-[85%] rounded-2xl px-4 py-3 text-sm leading-relaxed shadow-xs ${
-                  m.role === 'user'
-                    ? 'rounded-tr-xs bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-medium shadow-blue-500/20'
-                    : 'rounded-tl-xs border border-slate-100 bg-slate-50 text-slate-800 dark:border-slate-800 dark:bg-slate-800/80 dark:text-slate-200'
-                }`}
-              >
-                <FormattedText content={m.content} />
-              </div>
-
-              {m.role === 'user' && (
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-200">
-                  <User className="h-4 w-4" />
-                </div>
-              )}
-            </div>
+          {safeMessages.map((m) => (
+            <ChatMessage key={m.id} m={m} />
           ))}
 
           {/* Typing Indicator */}
-          {processing && (
+          {busy && (
             <div className="flex items-center gap-3">
               <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-blue-600 text-white">
                 <Bot className="h-4 w-4" />
@@ -169,12 +183,12 @@ export default function Chat({ messages = [] }) {
               className={inputCls + ' rounded-2xl py-3 pr-4 pl-4 text-sm'}
               value={data.message}
               onChange={(e) => setData('message', e.target.value)}
-              disabled={processing}
+              disabled={busy}
               maxLength={1000}
             />
             <Button
               type="submit"
-              disabled={processing || !data.message.trim()}
+              disabled={busy || !data.message.trim()}
               className="h-11 w-11 shrink-0 rounded-2xl p-0 font-bold shadow-md shadow-blue-500/20"
               aria-label="Kirim Pesan"
             >

@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\Facility;
 use App\Models\FacilityUnit;
 use App\Services\QRCodeService;
+use App\Support\CampusCache;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -25,19 +27,29 @@ class FacilityUnitController extends Controller
         $data = $request->validate($this->rules());
         $unit = new FacilityUnit($data);
         $unit->forceFill(['qr_token' => $qr->newToken()])->save();
+        CampusCache::forgetFacilityRelated();
         return back()->with('success', 'Unit dibuat.');
     }
 
     public function update(Request $request, FacilityUnit $unit)
     {
         $unit->update($request->validate($this->rules($unit->id)));
+        CampusCache::forgetFacilityRelated();
         return back()->with('success', 'Unit diperbarui.');
     }
 
     public function destroy(FacilityUnit $unit)
     {
-        if ($unit->bookings()->active()->exists()) return back()->with('error', 'Unit masih memiliki booking aktif.');
-        $unit->update(['is_active' => false]);
+        $blocked = DB::transaction(function () use ($unit) {
+            $locked = FacilityUnit::whereKey($unit->id)->lockForUpdate()->first();
+            if ($locked->bookings()->active()->exists()) {
+                return true;
+            }
+            $locked->update(['is_active' => false]);
+            return false;
+        });
+        if ($blocked) return back()->with('error', 'Unit masih memiliki booking aktif.');
+        CampusCache::forgetFacilityRelated();
         return back()->with('success', 'Unit dinonaktifkan.');
     }
 

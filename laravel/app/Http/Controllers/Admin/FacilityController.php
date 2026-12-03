@@ -5,7 +5,9 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\Facility;
 use App\Models\FacilityAmenity;
+use App\Support\CampusCache;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
@@ -29,31 +31,67 @@ class FacilityController extends Controller
     public function store(Request $request)
     {
         $data = $request->validate($this->rules());
-        $f = Facility::create(collect($data)->except('amenities')->all());
-        $this->syncAmenities($f, $data['amenities'] ?? []);
+        DB::transaction(function () use ($data) {
+            $f = Facility::create(collect($data)->except('amenities')->all());
+            $this->syncAmenities($f, $data['amenities'] ?? []);
+        });
+        CampusCache::forgetFacilityRelated();
         return back()->with('success', 'Fasilitas dibuat.');
     }
 
     public function update(Request $request, Facility $facility)
     {
         $data = $request->validate($this->rules());
-        $facility->update(collect($data)->except('amenities')->all());
-        $this->syncAmenities($facility, $data['amenities'] ?? []);
+        DB::transaction(function () use ($facility, $data) {
+            $facility->update(collect($data)->except('amenities')->all());
+            $this->syncAmenities($facility, $data['amenities'] ?? []);
+        });
+        CampusCache::forgetFacilityRelated();
         return back()->with('success', 'Fasilitas diperbarui.');
     }
 
     public function destroy(Facility $facility)
     {
-        if ($facility->units()->whereHas('bookings', fn ($q) => $q->active())->exists()) {
+        $blocked = DB::transaction(function () use ($facility) {
+            $locked = Facility::whereKey($facility->id)->lockForUpdate()->first();
+            if ($locked->units()->whereHas('bookings', fn ($q) => $q->active())->exists()) {
+                return true;
+            }
+            $locked->update(['is_active' => false]); // nonaktifkan, jangan hapus riwayat
+            return false;
+        });
+        if ($blocked) {
             return back()->with('error', 'Masih ada booking aktif pada unit fasilitas ini.');
         }
-        $facility->update(['is_active' => false]); // nonaktifkan, jangan hapus riwayat
+        CampusCache::forgetFacilityRelated();
         return back()->with('success', 'Fasilitas dinonaktifkan.');
     }
 
     private function syncAmenities(Facility $f, array $names): void
     {
-        $f->amenities()->whereNotIn('name', $names)->delete();
-        foreach ($names as $n) FacilityAmenity::firstOrCreate(['facility_id' => $f->id, 'name' => $n]);
+        $clean = collect($names)
+            ->map(fn ($n) => trim((string) $n))
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+
+        $f->amenities()->whereNotIn('name', $clean)->delete();
+        if (empty($clean)) {
+            return;
+        }
+
+        $existing = $f->amenities()->pluck('name')->all();
+        $missing = array_diff($clean, $existing);
+        if (!empty($missing)) {
+            $now = now();
+            $rows = array_map(fn ($name) => [
+                'facility_id' => $f->id,
+                'name' => $name,
+                'created_at' => $now,
+                'updated_at' => $now,
+            ], $missing);
+            FacilityAmenity::insert($rows);
+        }
     }
 }

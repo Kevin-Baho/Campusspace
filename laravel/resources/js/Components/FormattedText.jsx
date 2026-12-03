@@ -1,10 +1,10 @@
-import React from 'react';
+import React, { memo } from 'react';
 
 /**
  * Format teks Markdown sederhana (bold, list, newline, bullet) menjadi elemen React bersih
  * tanpa tanda ** atau format mentah yang aneh.
  */
-export default function FormattedText({ content }) {
+function FormattedText({ content }) {
   if (!content) return null;
 
   // Pisahkan baris
@@ -49,3 +49,5 @@ export default function FormattedText({ content }) {
     </div>
   );
 }
+
+export default memo(FormattedText);

@@ -1,6 +1,6 @@
 import { Link, router, useForm, usePage } from '@inertiajs/react';
 import { BookOpen, Building2, Calendar, ChevronDown, ChevronUp, Clock, Compass, Home, Info, MapPin, Search, SlidersHorizontal, Star, Target, Users } from 'lucide-react';
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
 import { Button, Field, fmtTime, inputCls } from '@/Components/UI';
 
@@ -147,7 +147,7 @@ function UnitCardView({ unit, rating, onView, isAdmin = false }) {
                             <div className="pt-1 border-t border-slate-200/70 dark:border-slate-600/60 text-[11px] text-slate-500 dark:text-slate-400 space-y-0.5">
                                 {Object.entries(unit.weekly_schedule).map(([day, slots]) => (
                                     <div key={day}>
-                                        <span className="font-semibold text-slate-600 dark:text-slate-300">{day}:</span> {slots.join(', ')}
+                                        <span className="font-semibold text-slate-600 dark:text-slate-300">{day}:</span> {Array.isArray(slots) ? slots.join(', ') : ''}
                                     </div>
                                 ))}
                             </div>
@@ -277,9 +277,13 @@ function SaungFrontIllustration({ unit }) {
 function MapBookingModal({ category, unit, taken = [], libraryWindows = null, now, today, rules, isAdmin = false, onClose }) {
     const [scheduleOpen, setScheduleOpen] = useState(true);
     const isLibrary = category === 'library';
-    const freeSlots = isLibrary
-        ? (libraryWindows || []).flatMap(([wStart, wEnd]) => computeFreeSlots(taken, wStart, wEnd))
-        : computeFreeSlots(taken);
+    const safeTaken = Array.isArray(taken) ? taken : [];
+    const freeSlots = useMemo(
+        () => (isLibrary
+            ? (libraryWindows || []).flatMap(([wStart, wEnd]) => computeFreeSlots(safeTaken, wStart, wEnd))
+            : computeFreeSlots(safeTaken)),
+        [isLibrary, libraryWindows, safeTaken]
+    );
     const { data, setData, post, processing, errors, reset } = useForm({
         facility_unit_id: unit.id,
         start_time: now || '08:00',
@@ -384,11 +388,11 @@ function MapBookingModal({ category, unit, taken = [], libraryWindows = null, no
                                 </p>
                             )}
 
-                            {taken.length > 0 && (
+                            {safeTaken.length > 0 && (
                                 <div className="pt-1 border-t border-emerald-100 dark:border-emerald-900/40">
                                     <div className="text-[11px] font-medium text-amber-700 dark:text-amber-300 mb-1">Sudah dipesan:</div>
                                     <div className="flex flex-wrap gap-1.5">
-                                        {taken.map((t, i) => (
+                                        {safeTaken.map((t, i) => (
                                             <span key={i} className="px-2 py-0.5 rounded-md bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 text-[11px] font-semibold">
                                                 {fmtTime(t.starts_at)} – {fmtTime(t.ends_at)}
                                             </span>
@@ -494,11 +498,12 @@ function MapBookingModal({ category, unit, taken = [], libraryWindows = null, no
     );
 }
 
-export default function Index({ category, units, ratings, amenities, filters, takenByUnit = {}, libraryWindows = null, now, today, rules }) {
+export default function Index({ category, units = [], ratings = {}, amenities = [], filters = {}, takenByUnit = {}, libraryWindows = null, now, today, rules = {} }) {
     const { auth } = usePage().props;
     const isAdmin = auth?.user?.role === 'admin';
     const cfg = categoryConfig[category] || categoryConfig.room;
     const Icon = cfg.icon;
+    const safeUnits = Array.isArray(units) ? units : [];
 
     const [f, setF] = useState({
         start_time: filters?.start_time || '',
@@ -509,15 +514,18 @@ export default function Index({ category, units, ratings, amenities, filters, ta
     const [showFilters, setShowFilters] = useState(false);
     const [view, setView] = useState(null);
     const libIframeRef = useRef(null);
+    const libIframeLoaded = useRef(false);
 
     const syncLibraryMap = useCallback(() => {
         if (category !== 'library' || !libIframeRef.current?.contentWindow) return;
-        const bookedCodes = units.filter((u) => !u.available).map((u) => u.code);
+        const bookedCodes = safeUnits.filter((u) => !u.available).map((u) => u.code);
         libIframeRef.current.contentWindow.postMessage({ type: 'library-sync', bookedCodes }, '*');
-    }, [category, units]);
+    }, [category, safeUnits]);
 
     useEffect(() => {
-        syncLibraryMap();
+        if (libIframeLoaded.current) {
+            syncLibraryMap();
+        }
     }, [syncLibraryMap]);
 
     useEffect(() => {
@@ -525,14 +533,14 @@ export default function Index({ category, units, ratings, amenities, filters, ta
         const expectedType = category === 'saung' ? 'saung-click' : 'library-click';
         const onMessage = (e) => {
             if (e.data?.type !== expectedType) return;
-            const found = units.find(
+            const found = safeUnits.find(
                 (u) => u.code === e.data.code || (u.name && u.name.toLowerCase() === e.data.name?.toLowerCase())
             );
             if (found) setView(found);
         };
         window.addEventListener('message', onMessage);
         return () => window.removeEventListener('message', onMessage);
-    }, [category, units]);
+    }, [category, safeUnits]);
 
     const apply = (e) => {
         e.preventDefault();
@@ -544,7 +552,7 @@ export default function Index({ category, units, ratings, amenities, filters, ta
     };
     const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
 
-    const availableCount = units.filter((u) => u.available).length;
+    const availableCount = safeUnits.filter((u) => u.available).length;
 
     return (
         <AppLayout title={cfg.title}>
@@ -560,7 +568,7 @@ export default function Index({ category, units, ratings, amenities, filters, ta
                     <p className="text-white/80 text-sm mt-1">{cfg.subtitle}</p>
                     <div className="mt-3 inline-flex items-center gap-1.5 bg-white/20 rounded-full px-3 py-1 text-sm">
                         <span className="w-2 h-2 rounded-full bg-green-300"></span>
-                        <span>{availableCount} dari {units.length} unit tersedia</span>
+                        <span>{availableCount} dari {safeUnits.length} unit tersedia</span>
                     </div>
                 </div>
             </div>
@@ -631,6 +639,7 @@ export default function Index({ category, units, ratings, amenities, filters, ta
                         <iframe
                             src="/jalan-kampus.html?v=4"
                             title="Jalan Kampus 3D"
+                            loading="lazy"
                             className="w-full h-full border-0"
                             allowFullScreen
                         />
@@ -644,11 +653,11 @@ export default function Index({ category, units, ratings, amenities, filters, ta
                             src="/denah-perpus.html?v=4"
                             title="Denah Perpustakaan Lantai 1"
                             className="w-full h-full border-0"
-                            onLoad={syncLibraryMap}
+                            onLoad={() => { libIframeLoaded.current = true; syncLibraryMap(); }}
                         />
                     </div>
                 </div>
-            ) : units.length === 0 ? (
+            ) : safeUnits.length === 0 ? (
                 <div className="text-center py-16">
                     <div className="text-5xl mb-4">🔍</div>
                     <div className="text-slate-500 dark:text-slate-400 font-medium">Tidak ada unit yang cocok dengan filter.</div>
@@ -656,7 +665,7 @@ export default function Index({ category, units, ratings, amenities, filters, ta
                 </div>
             ) : (
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                    {units.map((u) => (
+                    {safeUnits.map((u) => (
                         <UnitCardView key={u.id} unit={u} rating={ratings?.[u.facility_id]} onView={null} isAdmin={isAdmin} />
                     ))}
                 </div>

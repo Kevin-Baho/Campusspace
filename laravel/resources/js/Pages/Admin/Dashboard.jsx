@@ -11,12 +11,13 @@ const statConfig = {
 };
 
 function MiniChart({ data, color }) {
-    if (!data || data.length === 0) return null;
+    if (!Array.isArray(data) || data.length === 0) return null;
     const max = Math.max(...data.map((d) => d.value), 1);
     const h = 80;
     const w = 300;
+    const denom = Math.max(data.length - 1, 1);
     const pts = data.map((d, i) => {
-        const x = (i / (data.length - 1)) * w;
+        const x = data.length === 1 ? w / 2 : (i / denom) * w;
         const y = h - (d.value / max) * h;
         return `${x},${y}`;
     });
@@ -32,10 +33,10 @@ function MiniChart({ data, color }) {
                         <stop offset="100%" stopColor={color} stopOpacity="0" />
                     </linearGradient>
                 </defs>
-                <polygon points={area} fill={`url(#grad-${color})`} />
-                <polyline points={poly} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+                {data.length > 1 && <polygon points={area} fill={`url(#grad-${color})`} />}
+                {data.length > 1 && <polyline points={poly} fill="none" stroke={color} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />}
                 {data.map((d, i) => {
-                    const x = (i / (data.length - 1)) * w;
+                    const x = data.length === 1 ? w / 2 : (i / denom) * w;
                     const y = h - (d.value / max) * h;
                     return <circle key={i} cx={x} cy={y} r="3" fill={color} />;
                 })}
@@ -69,7 +70,9 @@ function BarChart({ data, color = '#6366f1' }) {
 }
 
 export default function Dashboard({ stats, trend, usage }) {
-    const statEntries = Object.entries(stats);
+    const statEntries = Object.entries(stats || {});
+    const safeTrend = Array.isArray(trend) ? trend : [];
+    const safeUsage = Array.isArray(usage) ? usage : [];
 
     return (
         <AdminLayout title="Dashboard">
@@ -98,7 +101,7 @@ export default function Dashboard({ stats, trend, usage }) {
                     <h3 className="font-bold text-slate-800 dark:text-white mb-1">📈 Tren Booking (14 hari)</h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400">Total booking per hari dalam 14 hari terakhir</p>
                     <MiniChart
-                        data={trend.map((t) => ({ label: String(t.d).slice(8, 10), value: Number(t.total) }))}
+                        data={safeTrend.map((t) => ({ label: String(t.d).slice(8, 10), value: Number(t.total) }))}
                         color="#6366f1"
                     />
                 </div>
@@ -107,7 +110,7 @@ export default function Dashboard({ stats, trend, usage }) {
                     <h3 className="font-bold text-slate-800 dark:text-white mb-1">📊 Penggunaan per Kategori</h3>
                     <p className="text-xs text-slate-500 dark:text-slate-400">Total booking berdasarkan kategori fasilitas</p>
                     <BarChart
-                        data={usage.map((u) => ({ label: u.category, value: Number(u.total) }))}
+                        data={safeUsage.map((u) => ({ label: u.category, value: Number(u.total) }))}
                         color="#3b82f6"
                     />
                 </div>

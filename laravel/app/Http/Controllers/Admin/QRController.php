@@ -16,8 +16,12 @@ class QRController extends Controller
         $assignedCategory = $user->isStaff() ? $user->assigned_category : null;
 
         $units = FacilityUnit::with('facility:id,name,category')
-            ->when($assignedCategory, fn ($q, $cat) => $q->whereHas('facility', fn ($f) => $f->where('category', $cat)))
-            ->whereHas('facility', fn ($f) => $f->where('category', '!=', 'room'))
+            ->whereHas('facility', function ($f) use ($assignedCategory) {
+                $f->where('is_active', true)->where('category', '!=', 'room');
+                if ($assignedCategory) {
+                    $f->where('category', $assignedCategory);
+                }
+            })
             ->where('is_active', true)
             ->orderBy('code')->paginate(12);
 
@@ -37,6 +41,7 @@ class QRController extends Controller
     {
         $user = $request->user();
         if ($user->isStaff() && $user->assigned_category) {
+            $unit->loadMissing('facility:id,category');
             abort_unless($user->canManageCategory($unit->facility?->category), 403, 'Akses ditolak.');
         }
 

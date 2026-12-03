@@ -1,6 +1,8 @@
 import { Link, router } from '@inertiajs/react';
-import { BookOpen, Calendar, CheckCircle, ChevronLeft, ChevronRight, Clock, QrCode, XCircle } from 'lucide-react';
+import { BookOpen, Calendar, Clock, QrCode } from 'lucide-react';
+import { useState } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
+import { fmtDate, fmtTime } from '@/Components/UI';
 
 const statusConfig = {
     pending: { label: 'Menunggu Persetujuan', color: 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400', dot: 'bg-amber-400' },
@@ -12,14 +14,7 @@ const statusConfig = {
     expired: { label: 'Kedaluwarsa', color: 'bg-slate-100 dark:bg-slate-700 text-slate-500 dark:text-slate-400', dot: 'bg-slate-400' },
 };
 
-function fmtDate(d) {
-    return new Date(d).toLocaleDateString('id-ID', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-}
-function fmtTime(d) {
-    return new Date(d).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-}
-
-function BookingCard({ b, mode }) {
+function BookingCard({ b, busyId, onCancel }) {
     const isRoom = b.unit?.facility?.category === 'room';
     const needsCheckIn = !isRoom && b.status === 'confirmed' && !b.check_in;
     const st = (isRoom && b.status === 'confirmed') ? statusConfig.confirmed_room : (statusConfig[b.status] || statusConfig.expired);
@@ -53,7 +48,7 @@ function BookingCard({ b, mode }) {
                     )}
                 </div>
             </div>
-            <div className="flex items-center gap-2 flex-shrink-0">
+            <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
                 <span className={`flex items-center gap-1.5 text-xs font-semibold px-2.5 py-1 rounded-full ${st.color}`}>
                     <span className={`w-1.5 h-1.5 rounded-full ${st.dot}`}></span>
                     {st.label}
@@ -70,13 +65,14 @@ function BookingCard({ b, mode }) {
                 )}
                 {['pending', 'confirmed'].includes(b.status) && (
                     <button
+                        disabled={busyId === b.id}
                         onClick={(e) => {
                             e.stopPropagation();
-                            confirm('Batalkan booking ini?') && router.post(route('bookings.cancel', b.id), {}, { preserveScroll: true });
+                            onCancel(b.id);
                         }}
-                        className="text-xs font-semibold px-3 py-1.5 rounded-xl border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 transition"
+                        className="text-xs font-semibold px-3 py-1.5 rounded-xl border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-900/30 transition disabled:opacity-50"
                     >
-                        Batalkan
+                        {busyId === b.id ? 'Membatalkan...' : 'Batalkan'}
                     </button>
                 )}
                 <Link
@@ -92,7 +88,15 @@ function BookingCard({ b, mode }) {
 }
 
 export default function Index({ mode, bookings }) {
-    const rows = mode === 'history' ? bookings.data : bookings;
+    const [busyId, setBusyId] = useState(null);
+    const rawRows = mode === 'history' ? bookings?.data : bookings;
+    const rows = Array.isArray(rawRows) ? rawRows : [];
+
+    const handleCancel = (id) => {
+        if (!confirm('Batalkan booking ini?')) return;
+        setBusyId(id);
+        router.post(route('bookings.cancel', id), {}, { preserveScroll: true, onFinish: () => setBusyId(null) });
+    };
 
     return (
         <AppLayout title={mode === 'history' ? 'Riwayat Booking' : 'My Booking'}>
@@ -130,12 +134,12 @@ export default function Index({ mode, bookings }) {
                 </div>
             ) : (
                 <div className="space-y-3">
-                    {rows.map((b) => <BookingCard key={b.id} b={b} mode={mode} />)}
+                    {rows.map((b) => <BookingCard key={b.id} b={b} busyId={busyId} onCancel={handleCancel} />)}
                 </div>
             )}
 
             {/* Pagination for history */}
-            {mode === 'history' && bookings.links?.length > 3 && (
+            {mode === 'history' && bookings?.links?.length > 3 && (
                 <div className="flex items-center justify-center gap-1 mt-6">
                     {bookings.links.map((link, i) => (
                         link.url ? (

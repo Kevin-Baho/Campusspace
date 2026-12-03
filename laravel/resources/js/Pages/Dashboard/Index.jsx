@@ -12,10 +12,10 @@ import {
   QrCode,
   Clock,
   ChevronRight,
-  Info,
   CalendarCheck,
   Bot
 } from 'lucide-react';
+import { useMemo } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
 import { StatusBadge, fmtDate, fmtTime } from '@/Components/UI';
 
@@ -24,16 +24,42 @@ export default function Index({ active, recent = [], availability = {}, notifica
   const isAdmin = auth?.user?.role === 'admin';
   const userName = auth?.user?.name || 'Mahasiswa';
   const firstName = userName.split(' ')[0];
+  const safeRecent = Array.isArray(recent) ? recent : [];
+  const safeNotifications = Array.isArray(notifications) ? notifications : [];
 
   // Fallback defaults for availability
-  const libAvail = availability.library || { available: 10, total: 10 };
-  const saungAvail = availability.saung || { available: 3, total: 3 };
-  const roomAvail = availability.room || { available: 3, total: 3 };
+  const libAvail = availability?.library || { available: 10, total: 10 };
+  const saungAvail = availability?.saung || { available: 3, total: 3 };
+  const roomAvail = availability?.room || { available: 3, total: 3 };
 
-  const activeCount = stats.activeBookings ?? (active ? 1 : 0);
-  const totalCount = stats.totalBookings ?? recent.length;
-  const ratingValue = stats.rating ?? '4.8';
-  const unreadNotif = stats.unreadNotifications ?? notifications.filter(n => !n.read_at).length;
+  const activeCount = stats?.activeBookings ?? (active ? 1 : 0);
+  const totalCount = stats?.totalBookings ?? safeRecent.length;
+  const ratingValue = stats?.rating ?? '4.8';
+  const unreadNotif = stats?.unreadNotifications ?? safeNotifications.filter(n => !n.read_at).length;
+
+  const chartData = useMemo(() => {
+    const weekly = Array.isArray(campusStats?.weeklyData) && campusStats.weeklyData.length > 0
+      ? campusStats.weeklyData
+      : [
+          { label: 'W1', value: 8 },
+          { label: 'W2', value: 14 },
+          { label: 'W3 (Peak)', value: 22 },
+          { label: 'W4', value: 16 }
+        ];
+    const vals = weekly.map((w) => Number(w.value) || 0);
+    const maxVal = Math.max(...vals, 1);
+    const getY = (val) => 80 - Math.round((val / maxVal) * 60);
+    const y1 = getY(vals[0] ?? 0);
+    const y2 = getY(vals[1] ?? 0);
+    const y3 = getY(vals[2] ?? 0);
+    const y4 = getY(vals[3] ?? 0);
+    const peakIdx = vals.indexOf(Math.max(...vals));
+    const peakX = peakIdx * 100;
+    const peakY = getY(vals[peakIdx] ?? 0);
+    const pathD = `M 0,${y1} C 50,${y1} 50,${y2} 100,${y2} C 150,${y2} 150,${y3} 200,${y3} C 250,${y3} 250,${y4} 300,${y4}`;
+    const areaD = `${pathD} L 300,100 L 0,100 Z`;
+    return { weekly, pathD, areaD, peakX, peakY };
+  }, [campusStats?.weeklyData]);
 
   return (
     <AppLayout title="Dashboard">
@@ -76,6 +102,8 @@ export default function Index({ active, recent = [], availability = {}, notifica
                 <img
                   src="/images/it-del-campus.jpg"
                   alt="Campus IT Del"
+                  loading="lazy"
+                  decoding="async"
                   className="h-full w-full object-cover"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-blue-900/60 to-transparent" />
@@ -268,6 +296,8 @@ export default function Index({ active, recent = [], availability = {}, notifica
                   <img
                     src="/images/saung.jpg"
                     alt="Saung"
+                    loading="lazy"
+                    decoding="async"
                     className="h-full w-full object-cover transition duration-300 hover:scale-105"
                   />
                   <div className="absolute top-2.5 left-2.5 flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600 text-white shadow">
@@ -453,8 +483,8 @@ export default function Index({ active, recent = [], availability = {}, notifica
             </div>
 
             <div className="mt-4 space-y-3">
-              {recent.length > 0 ? (
-                recent.map((b) => (
+              {safeRecent.length > 0 ? (
+                safeRecent.map((b) => (
                   <Link
                     key={b.id}
                     href={route('bookings.show', b.id)}
@@ -512,62 +542,31 @@ export default function Index({ active, recent = [], availability = {}, notifica
 
             {/* Smooth SVG Area Chart matching Mockup */}
             <div className="mt-4 h-28 w-full">
-              {(() => {
-                const weekly = campusStats.weeklyData || [
-                  { label: 'W1', value: 8 },
-                  { label: 'W2', value: 14 },
-                  { label: 'W3 (Peak)', value: 22 },
-                  { label: 'W4', value: 16 }
-                ];
-                const vals = weekly.map(w => w.value);
-                const maxVal = Math.max(...vals, 1);
-                
-                // Hitung posisi Y untuk 4 titik (W1 di x=0, W2 di x=100, W3 di x=200, W4 di x=300)
-                // Tinggi SVG 100, batas atas 20, batas bawah 80
-                const getY = (val) => 80 - Math.round((val / maxVal) * 60);
-                const y1 = getY(vals[0] ?? 0);
-                const y2 = getY(vals[1] ?? 0);
-                const y3 = getY(vals[2] ?? 0);
-                const y4 = getY(vals[3] ?? 0);
-
-                // Temukan titik tertinggi (peak)
-                const peakIdx = vals.indexOf(Math.max(...vals));
-                const peakX = peakIdx * 100;
-                const peakY = getY(vals[peakIdx] ?? 0);
-
-                const pathD = `M 0,${y1} C 50,${y1} 50,${y2} 100,${y2} C 150,${y2} 150,${y3} 200,${y3} C 250,${y3} 250,${y4} 300,${y4}`;
-                const areaD = `${pathD} L 300,100 L 0,100 Z`;
-
-                return (
-                  <>
-                    <svg viewBox="0 0 300 100" className="h-full w-full overflow-visible">
-                      <defs>
-                        <linearGradient id="purpleGradient" x1="0%" y1="0%" x2="0%" y2="100%">
-                          <stop offset="0%" stopColor="#8B5CF6" stopOpacity="0.4" />
-                          <stop offset="100%" stopColor="#8B5CF6" stopOpacity="0.0" />
-                        </linearGradient>
-                      </defs>
-                      {/* Area fill */}
-                      <path d={areaD} fill="url(#purpleGradient)" />
-                      {/* Curve line */}
-                      <path
-                        d={pathD}
-                        fill="none"
-                        stroke="#7C3AED"
-                        strokeWidth="3"
-                        strokeLinecap="round"
-                      />
-                      {/* Peak dot */}
-                      <circle cx={peakX} cy={peakY} r="4.5" fill="#7C3AED" stroke="#FFFFFF" strokeWidth="2" />
-                    </svg>
-                    <div className="flex justify-between text-[10px] font-semibold text-slate-400">
-                      {weekly.map((w, idx) => (
-                        <span key={idx}>{w.label}</span>
-                      ))}
-                    </div>
-                  </>
-                );
-              })()}
+              <svg viewBox="0 0 300 100" className="h-full w-full overflow-visible">
+                <defs>
+                  <linearGradient id="purpleGradient" x1="0%" y1="0%" x2="0%" y2="100%">
+                    <stop offset="0%" stopColor="#8B5CF6" stopOpacity="0.4" />
+                    <stop offset="100%" stopColor="#8B5CF6" stopOpacity="0.0" />
+                  </linearGradient>
+                </defs>
+                {/* Area fill */}
+                <path d={chartData.areaD} fill="url(#purpleGradient)" />
+                {/* Curve line */}
+                <path
+                  d={chartData.pathD}
+                  fill="none"
+                  stroke="#7C3AED"
+                  strokeWidth="3"
+                  strokeLinecap="round"
+                />
+                {/* Peak dot */}
+                <circle cx={chartData.peakX} cy={chartData.peakY} r="4.5" fill="#7C3AED" stroke="#FFFFFF" strokeWidth="2" />
+              </svg>
+              <div className="flex justify-between text-[10px] font-semibold text-slate-400">
+                {chartData.weekly.map((w, idx) => (
+                  <span key={idx}>{w.label}</span>
+                ))}
+              </div>
             </div>
           </div>
         </div>

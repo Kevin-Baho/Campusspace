@@ -1,7 +1,9 @@
 import { router, useForm } from '@inertiajs/react';
-import { ArrowLeft, Calendar, CheckCircle, Clock, MapPin, QrCode, Star, XCircle } from 'lucide-react';
+import { ArrowLeft, Calendar, CheckCircle, Clock, QrCode } from 'lucide-react';
 import { Link } from '@inertiajs/react';
+import { useState } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
+import { fmtDate, fmtTime } from '@/Components/UI';
 
 const statusConfig = {
     pending: { label: 'Menunggu Persetujuan', color: 'bg-amber-100 dark:bg-amber-900/40 text-amber-700 dark:text-amber-400' },
@@ -12,13 +14,6 @@ const statusConfig = {
     cancelled: { label: 'Dibatalkan', color: 'bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-400' },
     expired: { label: 'Kedaluwarsa', color: 'bg-slate-100 dark:bg-slate-700 text-slate-500' },
 };
-
-function fmtDate(d) {
-    return new Date(d).toLocaleDateString('id-ID', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
-}
-function fmtTime(d) {
-    return new Date(d).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
-}
 
 function StarRating({ value, onChange }) {
     return (
@@ -73,9 +68,12 @@ function ReviewForm({ booking }) {
 }
 
 export default function Show({ booking, canCancel }) {
+    const [cancelling, setCancelling] = useState(false);
+    if (!booking) return null;
     const facility = booking.unit?.facility;
     const isRoom = facility?.category === 'room';
     const st = (isRoom && booking.status === 'confirmed') ? statusConfig.confirmed_room : (statusConfig[booking.status] || statusConfig.expired);
+    const reviewRating = Math.min(5, Math.max(0, Number(booking.review?.rating) || 0));
 
     return (
         <AppLayout title="Detail Booking">
@@ -90,7 +88,7 @@ export default function Show({ booking, canCancel }) {
             <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm overflow-hidden">
                 {/* Gradient header */}
                 <div className="bg-gradient-to-r from-blue-600 to-indigo-600 p-5 text-white">
-                    <div className="flex items-start justify-between">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
                         <div>
                             <div className="text-blue-100 text-xs font-medium mb-1 uppercase tracking-wide">
                                 {facility?.category || 'Fasilitas'}
@@ -106,7 +104,7 @@ export default function Show({ booking, canCancel }) {
 
                 <div className="p-5">
                     {/* Detail grid */}
-                    <div className="grid grid-cols-2 gap-4 mb-5">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-5">
                         <div className="flex items-start gap-3">
                             <div className="w-9 h-9 rounded-xl bg-blue-50 dark:bg-blue-900/30 flex items-center justify-center flex-shrink-0">
                                 <Calendar size={16} className="text-blue-600" />
@@ -215,10 +213,15 @@ export default function Show({ booking, canCancel }) {
                     {/* Cancel button */}
                     {canCancel && (
                         <button
-                            onClick={() => confirm('Batalkan booking ini?') && router.post(route('bookings.cancel', booking.id))}
-                            className="w-full py-2.5 rounded-xl border-2 border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 font-semibold text-sm hover:bg-red-50 dark:hover:bg-red-900/30 transition"
+                            disabled={cancelling}
+                            onClick={() => {
+                                if (!confirm('Batalkan booking ini?')) return;
+                                setCancelling(true);
+                                router.post(route('bookings.cancel', booking.id), {}, { onFinish: () => setCancelling(false) });
+                            }}
+                            className="w-full py-2.5 rounded-xl border-2 border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 font-semibold text-sm hover:bg-red-50 dark:hover:bg-red-900/30 transition disabled:opacity-50"
                         >
-                            Batalkan Booking
+                            {cancelling ? 'Membatalkan...' : 'Batalkan Booking'}
                         </button>
                     )}
                 </div>
@@ -230,8 +233,8 @@ export default function Show({ booking, canCancel }) {
                     <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm p-5 mt-4">
                         <h3 className="font-bold text-slate-800 dark:text-white mb-3">⭐ Ulasan Anda</h3>
                         <div className="flex items-center gap-2 mb-2">
-                            <span className="text-amber-400 text-lg">{'★'.repeat(booking.review.rating)}{'☆'.repeat(5 - booking.review.rating)}</span>
-                            <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">{booking.review.rating}/5</span>
+                            <span className="text-amber-400 text-lg">{'★'.repeat(reviewRating)}{'☆'.repeat(5 - reviewRating)}</span>
+                            <span className="text-sm font-semibold text-slate-700 dark:text-slate-200">{reviewRating}/5</span>
                         </div>
                         {booking.review.comment && (
                             <p className="text-sm text-slate-600 dark:text-slate-400 italic">"{booking.review.comment}"</p>

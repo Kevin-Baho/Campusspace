@@ -2,11 +2,12 @@ import { useForm, usePage } from '@inertiajs/react';
 import { Link } from '@inertiajs/react';
 import { Transition } from '@headlessui/react';
 import { BookOpen, Camera, ChevronRight, HelpCircle, Info, KeyRound, LogOut, Phone, Settings, Star, Trash2, User } from 'lucide-react';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import AppLayout from '@/Layouts/AppLayout';
 
 function ProfileInfoForm({ mustVerifyEmail, status }) {
-    const user = usePage().props.auth.user;
+    const user = usePage().props.auth?.user || {};
+    const objectUrlRef = useRef(null);
     const { data, setData, post, errors, processing, recentlySuccessful } = useForm({
         name: user.name || '',
         email: user.email || '',
@@ -20,14 +21,31 @@ function ProfileInfoForm({ mustVerifyEmail, status }) {
     });
     const [preview, setPreview] = useState(user.avatar || null);
 
+    useEffect(() => {
+        return () => {
+            if (objectUrlRef.current) {
+                URL.revokeObjectURL(objectUrlRef.current);
+            }
+        };
+    }, []);
+
     const handleAvatarChange = (e) => {
         const file = e.target.files?.[0];
         if (!file) return;
+        if (objectUrlRef.current) {
+            URL.revokeObjectURL(objectUrlRef.current);
+        }
+        const nextUrl = URL.createObjectURL(file);
+        objectUrlRef.current = nextUrl;
         setData((prev) => ({ ...prev, avatar: file, remove_avatar: false }));
-        setPreview(URL.createObjectURL(file));
+        setPreview(nextUrl);
     };
 
     const handleRemoveAvatar = () => {
+        if (objectUrlRef.current) {
+            URL.revokeObjectURL(objectUrlRef.current);
+            objectUrlRef.current = null;
+        }
         setData((prev) => ({ ...prev, avatar: null, remove_avatar: true }));
         setPreview(null);
     };
@@ -259,15 +277,15 @@ function DeleteAccountSection() {
 }
 
 export default function Edit({ mustVerifyEmail, status }) {
-    const user = usePage().props.auth.user;
+    const user = usePage().props.auth?.user || {};
     const initials = user.name?.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase();
 
     const menuItems = [
         { icon: BookOpen, label: 'Riwayat Booking', href: route('bookings.history') },
-        { icon: Star, label: 'Review Saya', href: '#' },
-        { icon: Settings, label: 'Pengaturan', href: '#' },
-        { icon: HelpCircle, label: 'Bantuan & FAQ', href: '#' },
-        { icon: Info, label: 'Tentang Aplikasi', href: '#' },
+        { icon: Star, label: 'AI Assistant', href: route('ai.index') },
+        { icon: Settings, label: 'Notifikasi', href: route('notifications.index') },
+        { icon: HelpCircle, label: 'Bantuan & FAQ', href: route('public.faq') },
+        { icon: Info, label: 'Tentang Aplikasi', href: route('public.about') },
     ];
 
     return (

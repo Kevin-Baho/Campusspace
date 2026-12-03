@@ -5,19 +5,23 @@ import { Button, Card, Pagination, inputCls } from '@/Components/UI';
 
 export default function Users({ users, q }) {
   const [s, setS] = useState(q || '');
+  const [busyId, setBusyId] = useState(null);
+  const rows = Array.isArray(users?.data) ? users.data : [];
 
   const handleRoleChange = (userId, newRole, currentCategory) => {
+    setBusyId(userId);
     router.patch(route('admin.users.update', userId), {
       role: newRole,
       assigned_category: newRole === 'staff' ? (currentCategory || null) : null,
-    }, { preserveScroll: true });
+    }, { preserveScroll: true, onFinish: () => setBusyId(null) });
   };
 
   const handleCategoryChange = (userId, currentRole, newCategory) => {
+    setBusyId(userId);
     router.patch(route('admin.users.update', userId), {
       role: currentRole,
       assigned_category: newCategory || null,
-    }, { preserveScroll: true });
+    }, { preserveScroll: true, onFinish: () => setBusyId(null) });
   };
 
   return (
@@ -34,13 +38,14 @@ export default function Users({ users, q }) {
             <th>Penugasan Fasilitas (Staff)</th>
           </tr>
         </thead>
-        <tbody>{users.data.map((u) => (
+        <tbody>{rows.map((u) => (
           <tr key={u.id} className="border-t border-slate-100 dark:border-slate-700">
             <td className="p-2 font-medium">{u.name}</td>
             <td>{u.email}</td>
             <td>
               <select
-                className={inputCls + ' !w-auto'}
+                disabled={busyId === u.id}
+                className={inputCls + ' !w-auto disabled:opacity-50'}
                 value={u.role}
                 onChange={(e) => handleRoleChange(u.id, e.target.value, u.assigned_category)}
               >
@@ -50,7 +55,8 @@ export default function Users({ users, q }) {
             <td>
               {u.role === 'staff' ? (
                 <select
-                  className={inputCls + ' !w-auto text-xs'}
+                  disabled={busyId === u.id}
+                  className={inputCls + ' !w-auto text-xs disabled:opacity-50'}
                   value={u.assigned_category || ''}
                   onChange={(e) => handleCategoryChange(u.id, u.role, e.target.value)}
                 >
@@ -65,7 +71,7 @@ export default function Users({ users, q }) {
             </td>
           </tr>))}</tbody>
       </table></Card>
-      <Pagination links={users.links} />
+      <Pagination links={users?.links} />
     </AdminLayout>
   );
 }

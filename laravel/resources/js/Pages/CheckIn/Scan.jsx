@@ -1,65 +1,93 @@
-import { useForm, Link } from '@inertiajs/react';
-import { Html5Qrcode } from 'html5-qrcode';
+import { Link, router } from '@inertiajs/react';
 import { useEffect, useRef, useState } from 'react';
 import {
   QrCode,
   CheckCircle2,
   AlertCircle,
-  Camera,
   ArrowLeft,
   ScanLine,
-  ExternalLink
+  RefreshCw,
 } from 'lucide-react';
 import AppLayout from '@/Layouts/AppLayout';
 import { Button } from '@/Components/UI';
 
-const tokenFrom = (text) => text.trim().split('/').filter(Boolean).pop();
+const tokenFrom = (text) => String(text || '').trim().split('/').filter(Boolean).pop();
 
 export default function Scan({ token }) {
-  const { data, setData, post, processing, errors } = useForm({ token: token || '' });
+  const [processing, setProcessing] = useState(false);
+  const [errors, setErrors] = useState({});
   const [camErr, setCamErr] = useState(null);
   const [scanSuccess, setScanSuccess] = useState(false);
+  const [scanAttempt, setScanAttempt] = useState(0);
+  const [cameraStopped, setCameraStopped] = useState(false);
   const scanner = useRef(null);
   const submitted = useRef(false);
 
   const submitToken = (t) => {
     if (submitted.current || !t) return;
     submitted.current = true;
-    setData('token', t);
-    post(route('checkin.store'), {
-      data: { token: t },
-      onSuccess: () => {
-        setScanSuccess(true);
-      },
-      onFinish: () => {
-        submitted.current = false;
+    setProcessing(true);
+    setErrors({});
+    router.post(
+      route('checkin.store'),
+      { token: t },
+      {
+        onSuccess: () => {
+          setScanSuccess(true);
+        },
+        onError: (errs) => {
+          setErrors(errs || {});
+        },
+        onFinish: () => {
+          submitted.current = false;
+          setProcessing(false);
+        },
       }
-    });
+    );
   };
 
   useEffect(() => {
-    if (token) return; // Opened from QR link directly
+    if (token) return; // Opened from QR link directly: skip loading html5-qrcode
 
-    const s = new Html5Qrcode('qr-reader');
-    scanner.current = s;
+    let cancelled = false;
+    let instance = null;
+    setCamErr(null);
+    setCameraStopped(false);
 
-    s.start(
-      { facingMode: 'environment' },
-      { fps: 10, qrbox: 250 },
-      (text) => {
-        s.stop().catch(() => {});
-        submitToken(tokenFrom(text));
-      }
-    ).catch(() => {
-      setCamErr('Kamera tidak aktif atau izin ditolak. Pastikan izin kamera aktif untuk memindai QR Code di lokasi fasilitas.');
-    });
+    import('html5-qrcode')
+      .then(({ Html5Qrcode }) => {
+        if (cancelled) return;
+        instance = new Html5Qrcode('qr-reader');
+        scanner.current = instance;
+
+        return instance.start(
+          { facingMode: 'environment' },
+          { fps: 10, qrbox: 250 },
+          (text) => {
+            setCameraStopped(true);
+            instance.stop().catch(() => {});
+            submitToken(tokenFrom(text));
+          }
+        );
+      })
+      .catch(() => {
+        if (!cancelled) {
+          setCamErr('Kamera tidak aktif atau izin ditolak. Pastikan izin kamera aktif untuk memindai QR Code di lokasi fasilitas.');
+        }
+      });
 
     return () => {
-      if (s.isScanning) {
-        s.stop().catch(() => {});
+      cancelled = true;
+      if (instance && instance.isScanning) {
+        instance.stop().catch(() => {});
       }
     };
-  }, []);
+  }, [token, scanAttempt]);
+
+  const restartScanner = () => {
+    setErrors({});
+    setScanAttempt((n) => n + 1);
+  };
 
   return (
     <AppLayout title="Scan QR">
@@ -76,7 +104,6 @@ export default function Scan({ token }) {
           <span className="text-xs font-semibold text-slate-400">Verifikasi Lokasi</span>
         </div>
 
-        {/* Success Modal / State (Matching Mockup Image 1 Screen 5) */}
         {scanSuccess ? (
           <div className="overflow-hidden rounded-3xl border border-emerald-200 bg-white p-8 text-center shadow-xl dark:border-emerald-800/40 dark:bg-slate-900">
             <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950/60 dark:text-emerald-400">
@@ -102,7 +129,6 @@ export default function Scan({ token }) {
             </div>
           </div>
         ) : (
-          /* Camera Viewfinder Card */
           <div className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white p-6 shadow-md dark:border-slate-800 dark:bg-slate-900">
             {token ? (
               <div className="space-y-4 py-4 text-center">
@@ -125,19 +151,14 @@ export default function Scan({ token }) {
               </div>
             ) : (
               <div>
-                {/* Visual Viewfinder Box */}
                 <div className="relative mx-auto aspect-square max-w-[280px] overflow-hidden rounded-3xl bg-slate-950 p-2 shadow-inner">
-                  {/* HTML5 QR Camera Element */}
-                  <div id="qr-reader" className="h-full w-full overflow-hidden rounded-2xl" />
+                  <div id="qr-reader" className="h-full w-full overflow-hidden rounded-2xl [&_video]:h-full [&_video]:w-full [&_video]:object-cover" />
 
-                  {/* Overlay Corner Viewfinder Borders */}
                   <div className="pointer-events-none absolute inset-4">
                     <div className="absolute top-0 left-0 h-8 w-8 rounded-tl-xl border-t-4 border-l-4 border-blue-500" />
                     <div className="absolute top-0 right-0 h-8 w-8 rounded-tr-xl border-t-4 border-r-4 border-blue-500" />
                     <div className="absolute bottom-0 left-0 h-8 w-8 rounded-bl-xl border-b-4 border-l-4 border-blue-500" />
                     <div className="absolute bottom-0 right-0 h-8 w-8 rounded-br-xl border-b-4 border-r-4 border-blue-500" />
-
-                    {/* Animated scanning laser line */}
                     <div className="absolute inset-x-2 top-1/2 h-0.5 bg-gradient-to-r from-transparent via-blue-400 to-transparent shadow-[0_0_8px_rgba(59,130,246,0.8)] animate-pulse" />
                   </div>
                 </div>
@@ -153,6 +174,20 @@ export default function Scan({ token }) {
                   <div className="mt-4 flex items-start gap-2.5 rounded-2xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-900/40 dark:bg-amber-950/30 dark:text-amber-300">
                     <AlertCircle className="h-4 w-4 shrink-0 text-amber-600" />
                     <span>{camErr}</span>
+                  </div>
+                )}
+
+                {(cameraStopped || camErr) && (
+                  <div className="mt-3 text-center">
+                    <button
+                      type="button"
+                      onClick={restartScanner}
+                      disabled={processing}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 dark:border-slate-700 px-4 py-2 text-xs font-semibold text-slate-700 dark:text-slate-200 hover:bg-slate-50 dark:hover:bg-slate-800 transition disabled:opacity-50"
+                    >
+                      <RefreshCw className="h-3.5 w-3.5" />
+                      Scan Ulang
+                    </button>
                   </div>
                 )}
               </div>

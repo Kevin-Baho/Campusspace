@@ -29,6 +29,7 @@ class BookingController extends Controller
     {
         $user = $request->user();
         if ($user->isStaff() && $user->assigned_category) {
+            $booking->loadMissing('unit.facility:id,category');
             $bookingCategory = $booking->unit?->facility?->category;
             abort_unless($user->canManageCategory($bookingCategory), 403, 'Anda tidak berwenang menyetujui booking fasilitas ini.');
         }
@@ -41,6 +42,7 @@ class BookingController extends Controller
     {
         $user = $request->user();
         if ($user->isStaff() && $user->assigned_category) {
+            $booking->loadMissing('unit.facility:id,category');
             $bookingCategory = $booking->unit?->facility?->category;
             abort_unless($user->canManageCategory($bookingCategory), 403, 'Anda tidak berwenang membatalkan booking fasilitas ini.');
         }

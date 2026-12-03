@@ -5,8 +5,10 @@ import {
     ShieldAlert, Calendar, Sparkles, ChevronRight, Share2
 } from 'lucide-react';
 
-export default function FacilityDetailPage({ facility, units, reviews, ratingSummary }) {
-    const availableUnitsCount = units.filter((u) => u.is_available_now).length;
+export default function FacilityDetailPage({ facility = {}, units = [], reviews = [], ratingSummary = {} }) {
+    const safeUnits = Array.isArray(units) ? units : [];
+    const safeReviews = Array.isArray(reviews) ? reviews : [];
+    const availableUnitsCount = safeUnits.filter((u) => u.is_available_now).length;
 
     return (
         <PublicLayout>
@@ -104,12 +106,12 @@ export default function FacilityDetailPage({ facility, units, reviews, ratingSum
                                 </div>
                                 <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-green-50 dark:bg-green-950/60 border border-green-200 dark:border-green-800 text-green-700 dark:text-green-400 text-xs font-bold">
                                     <span className="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
-                                    {availableUnitsCount} dari {units.length} Unit Tersedia
+                                    {availableUnitsCount} dari {safeUnits.length} Unit Tersedia
                                 </span>
                             </div>
 
                             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 pt-2">
-                                {units.map((u) => (
+                                {safeUnits.map((u) => (
                                     <div
                                         key={u.id}
                                         className={`p-4 rounded-2xl border text-center transition ${
@@ -142,7 +144,7 @@ export default function FacilityDetailPage({ facility, units, reviews, ratingSum
                         <div className="bg-white dark:bg-slate-900 rounded-3xl border border-slate-200 dark:border-slate-800 p-6 sm:p-8 space-y-4 shadow-sm">
                             <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                                 <h2 className="text-lg font-bold text-slate-900 dark:text-white">
-                                    Ulasan Pengguna ({reviews?.length || 0})
+                                    Ulasan Pengguna ({safeReviews.length})
                                 </h2>
                                 <div className="flex items-center gap-1.5 text-amber-500 text-sm font-extrabold">
                                     <Star size={16} fill="currentColor" />
@@ -151,13 +153,13 @@ export default function FacilityDetailPage({ facility, units, reviews, ratingSum
                                 </div>
                             </div>
 
-                            {reviews.length === 0 ? (
+                            {safeReviews.length === 0 ? (
                                 <p className="text-xs text-slate-500 py-4 text-center">
                                     Belum ada ulasan untuk fasilitas ini. Jadilah yang pertama memberikan ulasan setelah menggunakan fasilitas!
                                 </p>
                             ) : (
                                 <div className="space-y-3">
-                                    {reviews.map((rev) => (
+                                    {safeReviews.map((rev) => (
                                         <div
                                             key={rev.id}
                                             className="p-4 rounded-2xl bg-slate-50 dark:bg-slate-800/60 border border-slate-100 dark:border-slate-800 space-y-1.5"
@@ -167,7 +169,7 @@ export default function FacilityDetailPage({ facility, units, reviews, ratingSum
                                                     {rev.user?.name || 'Mahasiswa'}
                                                 </span>
                                                 <div className="flex text-amber-400 text-xs">
-                                                    {'★'.repeat(rev.rating)}
+                                                    {'★'.repeat(Math.min(5, Math.max(0, Number(rev.rating) || 0)))}
                                                 </div>
                                             </div>
                                             <p className="text-xs text-slate-600 dark:text-slate-400 italic">

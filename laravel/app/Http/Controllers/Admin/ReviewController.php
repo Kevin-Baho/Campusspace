@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\BookingReview;
+use App\Support\CampusCache;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 
@@ -25,6 +26,7 @@ class ReviewController extends Controller
     public function destroy(BookingReview $review)
     {
         $review->delete();
+        CampusCache::forgetReviewRelated();
         return back()->with('success', 'Review dihapus.');
     }
 }

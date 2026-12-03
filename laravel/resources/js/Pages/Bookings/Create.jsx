@@ -11,15 +11,17 @@ import {
 import AppLayout from '@/Layouts/AppLayout';
 import { Button, Field, fmtTime, inputCls } from '@/Components/UI';
 
-export default function Create({ unit, now, today, selectedDate, minDate, rules, taken = [], scheduleSlots = null, weeklySchedule = null, isNightRoom = false }) {
-  const f = unit.facility || {};
+export default function Create({ unit = {}, now, today, selectedDate, minDate, rules = {}, taken = [], scheduleSlots = null, weeklySchedule = null, isNightRoom = false }) {
+  const f = unit?.facility || {};
+  const safeTaken = Array.isArray(taken) ? taken : [];
+  const safeRules = rules || {};
   const isLibrary = f.category === 'library';
   const isSaung = f.category === 'saung';
   const isRoom = f.category === 'room';
 
   const firstSlot = Array.isArray(scheduleSlots) && scheduleSlots.length > 0 ? scheduleSlots[0] : null;
   const { data, setData, post, processing, errors } = useForm({
-    facility_unit_id: unit.id,
+    facility_unit_id: unit?.id || '',
     booking_date: isRoom ? (selectedDate || minDate) : today,
     start_time: isRoom && firstSlot ? firstSlot[0] : now,
     end_time: isRoom && firstSlot && !isNightRoom ? firstSlot[1] : '',
@@ -207,7 +209,7 @@ export default function Create({ unit, now, today, selectedDate, minDate, rules,
                     <div className="font-semibold">Jadwal kosong mingguan:</div>
                     {Object.entries(weeklySchedule).map(([day, slots]) => (
                       <div key={day}>
-                        <span className="font-semibold">{day}:</span> {slots.join(', ')}
+                        <span className="font-semibold">{day}:</span> {Array.isArray(slots) ? slots.join(', ') : ''}
                       </div>
                     ))}
                   </div>
@@ -216,11 +218,11 @@ export default function Create({ unit, now, today, selectedDate, minDate, rules,
             )}
 
             {/* Sudah Dipesan Hari Ini (Informasi Bentrok) */}
-            {taken.length > 0 && (
+            {safeTaken.length > 0 && (
               <div className="rounded-2xl border border-amber-200 bg-amber-50/70 p-4 text-xs dark:border-amber-900/40 dark:bg-amber-950/20">
                 <div className="font-bold text-amber-900 dark:text-amber-300">Jam yang sudah terisi hari ini:</div>
                 <div className="mt-1 flex flex-wrap gap-2 text-amber-800 dark:text-amber-200">
-                  {taken.map((t, i) => (
+                  {safeTaken.map((t, i) => (
                     <span key={i} className="rounded-lg bg-amber-100 px-2.5 py-1 font-semibold dark:bg-amber-900/40">
                       {fmtTime(t.starts_at)} – {fmtTime(t.ends_at)}
                     </span>
@@ -242,7 +244,7 @@ export default function Create({ unit, now, today, selectedDate, minDate, rules,
                   ) : (
                     <>
                       Pastikan data sudah benar sebelum melanjutkan. Anda wajib melakukan scan QR check-in paling lambat{' '}
-                      <span className="font-bold">{rules.grace} menit</span> setelah jam mulai.
+                      <span className="font-bold">{safeRules.grace ?? 10} menit</span> setelah jam mulai.
                     </>
                   )}
                 </p>

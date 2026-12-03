@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\SqlHelper;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -14,7 +15,7 @@ class UserController extends Controller
     {
         return Inertia::render('Admin/Users', [
             'users' => User::query()
-                ->when($request->string('q')->toString(), fn ($q, $s) => $q->where(fn ($w) => $w->where('name', 'like', "%$s%")->orWhere('email', 'like', "%$s%")))
+                ->when($request->string('q')->toString(), fn ($q, $s) => SqlHelper::applyLike($q, ['name', 'email'], $s))
                 ->orderBy('name')->paginate(20)->withQueryString(),
             'q' => $request->string('q')->toString(),
         ]);

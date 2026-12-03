@@ -8,17 +8,29 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('bookings', function (Blueprint $table) {
-            $table->index('created_at', 'bookings_created_at_index');
-            $table->index('booking_date', 'bookings_booking_date_index');
-        });
+        if (Schema::hasTable('bookings')) {
+            Schema::table('bookings', function (Blueprint $table) {
+                if (!Schema::hasIndex('bookings', 'bookings_created_at_index')) {
+                    $table->index('created_at', 'bookings_created_at_index');
+                }
+                if (!Schema::hasIndex('bookings', 'bookings_booking_date_index')) {
+                    $table->index('booking_date', 'bookings_booking_date_index');
+                }
+            });
+        }
     }
 
     public function down(): void
     {
-        Schema::table('bookings', function (Blueprint $table) {
-            $table->dropIndex('bookings_created_at_index');
-            $table->dropIndex('bookings_booking_date_index');
-        });
+        if (Schema::hasTable('bookings')) {
+            Schema::table('bookings', function (Blueprint $table) {
+                if (Schema::hasIndex('bookings', 'bookings_created_at_index')) {
+                    $table->dropIndex('bookings_created_at_index');
+                }
+                if (Schema::hasIndex('bookings', 'bookings_booking_date_index')) {
+                    $table->dropIndex('bookings_booking_date_index');
+                }
+            });
+        }
     }
 };

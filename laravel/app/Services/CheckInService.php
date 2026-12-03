@@ -7,6 +7,7 @@ use App\Models\CheckIn;
 use App\Models\FacilityUnit;
 use App\Models\SystemSetting;
 use App\Models\User;
+use App\Support\CampusCache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -54,8 +55,11 @@ class CheckInService
         });
 
         if ($expired) {
+            CampusCache::forgetBookingRelated();
             $this->fail('Batas waktu check-in telah lewat. Booking kedaluwarsa.');
         }
+
+        CampusCache::forgetBookingRelated();
 
         return $result;
     }

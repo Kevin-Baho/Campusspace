@@ -9,8 +9,10 @@ use App\Models\FacilityAmenity;
 use App\Models\FacilityUnit;
 use App\Services\AvailabilityService;
 use App\Services\GroqAIService;
+use App\Support\SqlHelper;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 
 class PublicController extends Controller
@@ -29,24 +31,39 @@ class PublicController extends Controller
             'saung_available' => $summary['saung']['available'] ?? 0,
             'room_total' => $summary['room']['total'] ?? 0,
             'room_available' => $summary['room']['available'] ?? 0,
-            'total_bookings' => \Illuminate\Support\Facades\Cache::remember('public_total_bookings', 30, fn () => Booking::count()),
+            'total_bookings' => Cache::remember(
+                'public_total_bookings',
+                30,
+                fn () => Booking::count()
+            ),
         ];
 
-        $featuredFacilities = \Illuminate\Support\Facades\Cache::remember('public_featured_facilities', 30, function () {
-            return Facility::with(['amenities', 'units' => fn ($q) => $q->where('is_active', true)])
-                ->where('is_active', true)
-                ->take(6)
-                ->get()
-                ->values();
-        });
+        $featuredFacilities = Cache::remember(
+            'public_featured_facilities',
+            30,
+            function () {
+                return Facility::with([
+                    'amenities',
+                    'units' => fn ($q) => $q->where('is_active', true),
+                ])
+                    ->where('is_active', true)
+                    ->take(6)
+                    ->get()
+                    ->values();
+            }
+        );
 
-        $recentReviews = \Illuminate\Support\Facades\Cache::remember('public_recent_reviews', 30, function () {
-            return BookingReview::with(['user', 'facility'])
-                ->latest('created_at')
-                ->take(4)
-                ->get()
-                ->values();
-        });
+        $recentReviews = Cache::remember(
+            'public_recent_reviews',
+            30,
+            function () {
+                return BookingReview::with(['user', 'facility'])
+                    ->latest('created_at')
+                    ->take(4)
+                    ->get()
+                    ->values();
+            }
+        );
 
         return Inertia::render('Public/Home', [
             'stats' => $stats,
@@ -63,18 +80,25 @@ class PublicController extends Controller
         $category = $request->input('category');
         $search = $request->input('search');
 
-        $query = Facility::with(['amenities', 'units' => fn ($q) => $q->where('is_active', true)])
+        $query = Facility::with([
+            'amenities',
+            'units' => fn ($q) => $q->where('is_active', true),
+        ])
             ->where('is_active', true)
-            ->when($category && in_array($category, ['library', 'saung', 'room']), fn ($q) => $q->where('category', $category))
-            ->when($search, fn ($q) => $q->where(function ($sub) use ($search) {
-                $sub->where('name', 'like', "%{$search}%")
-                    ->orWhere('location', 'like', "%{$search}%")
-                    ->orWhere('description', 'like', "%{$search}%");
-            }));
+            ->when(
+                $category && in_array($category, ['library', 'saung', 'room']),
+                fn ($q) => $q->where('category', $category)
+            )
+            ->when(
+                $search,
+                fn ($q) => SqlHelper::applyLike($q, ['name', 'location', 'description'], $search)
+            );
 
         $facilities = $query->paginate(9)->withQueryString();
 
-        $ratings = BookingReview::selectRaw('facility_id, AVG(rating) as avg_rating, COUNT(*) as total')
+        $ratings = BookingReview::selectRaw(
+            'facility_id, AVG(rating) as avg_rating, COUNT(*) as total'
+        )
             ->whereIn('facility_id', $facilities->pluck('id'))
             ->groupBy('facility_id')
             ->get()
@@ -93,14 +117,21 @@ class PublicController extends Controller
      */
     public function facilityDetail(int $id, AvailabilityService $availability)
     {
-        $facility = Facility::with(['amenities', 'units' => fn ($q) => $q->where('is_active', true)])
+        $facility = Facility::with([
+            'amenities',
+            'units' => fn ($q) => $q->where('is_active', true),
+        ])
             ->where('is_active', true)
             ->findOrFail($id);
 
-        $busyUnits = $availability->busyUnitIdsNow($facility->units->pluck('id')->all());
+        $busyUnits = $availability->busyUnitIdsNow(
+            $facility->units->pluck('id')->all()
+        );
 
         $facilityUnits = $facility->units->map(function ($u) use ($busyUnits) {
-            $u->is_available_now = !in_array($u->id, $busyUnits) && $u->status === 'available';
+            $u->is_available_now = !in_array($u->id, $busyUnits)
+                && $u->status === 'available';
+
             return $u;
         });
 
@@ -110,9 +141,13 @@ class PublicController extends Controller
             ->take(10)
             ->get();
 
+        $ratingAgg = BookingReview::where('facility_id', $facility->id)
+            ->selectRaw('AVG(rating) as avg_rating, COUNT(*) as total')
+            ->first();
+
         $ratingSummary = [
-            'avg' => round((float) BookingReview::where('facility_id', $facility->id)->avg('rating'), 1),
-            'total' => BookingReview::where('facility_id', $facility->id)->count(),
+            'avg' => round((float) ($ratingAgg->avg_rating ?? 0), 1),
+            'total' => (int) ($ratingAgg->total ?? 0),
         ];
 
         return Inertia::render('Public/FacilityDetail', [
@@ -133,14 +168,22 @@ class PublicController extends Controller
         $endTime = $request->input('end_time');
 
         $start = $end = null;
+
         if (!empty($startTime) && !empty($endTime)) {
             $d = $availability->now()->toDateString();
+
             $start = Carbon::parse("$d {$startTime}", $availability->tz());
             $end = Carbon::parse("$d {$endTime}", $availability->tz());
-            if ($end->lte($start)) $start = $end = null;
+
+            if ($end->lte($start)) {
+                $start = $end = null;
+            }
         }
 
-        $categories = in_array($category, ['library', 'saung', 'room']) ? [$category] : ['library', 'saung', 'room'];
+        $categories = in_array($category, ['library', 'saung', 'room'])
+            ? [$category]
+            : ['library', 'saung', 'room'];
+
         $unitsByCategory = [];
 
         foreach ($categories as $cat) {
@@ -196,14 +239,21 @@ class PublicController extends Controller
         ]);
 
         $history = $data['history'] ?? [];
-        $history[] = ['role' => 'user', 'content' => $data['message']];
+        $history[] = [
+            'role' => 'user',
+            'content' => $data['message'],
+        ];
 
         try {
             // Null user = Public Guest mode (strict general info only)
             $reply = $ai->reply(auth()->user(), $history);
-            if ($reply === '') throw new \RuntimeException('Empty reply');
+
+            if ($reply === '') {
+                throw new \RuntimeException('Empty reply');
+            }
         } catch (\Throwable $e) {
             report($e);
+
             $reply = 'Halo! Saya CampusSpace Assistant. Untuk melakukan reservasi fasilitas atau mengecek data pribadi Anda, silakan masuk ke akun Anda terlebih dahulu.';
         }
 

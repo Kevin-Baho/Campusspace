@@ -1,10 +1,13 @@
 import { router, usePage } from '@inertiajs/react';
 import { Link } from '@inertiajs/react';
 import { Printer, QrCode, RefreshCw } from 'lucide-react';
+import { useState } from 'react';
 import AdminLayout from '@/Layouts/AdminLayout';
 
 export default function QR({ units }) {
     const isAdmin = usePage().props.auth?.user?.role === 'admin';
+    const [busyId, setBusyId] = useState(null);
+    const rows = Array.isArray(units?.data) ? units.data : [];
 
     return (
         <AdminLayout title="QR Management">
@@ -14,7 +17,7 @@ export default function QR({ units }) {
             </div>
 
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-                {units.data.map((u) => (
+                {rows.map((u) => (
                     <div key={u.id} className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm overflow-hidden">
                         {/* Category color bar */}
                         <div className={`h-1.5 ${u.facility?.category === 'library' ? 'bg-gradient-to-r from-blue-500 to-cyan-500' : u.facility?.category === 'saung' ? 'bg-gradient-to-r from-green-500 to-emerald-500' : 'bg-gradient-to-r from-purple-500 to-indigo-500'}`} />
@@ -41,8 +44,13 @@ export default function QR({ units }) {
                                 </button>
                                 {isAdmin && (
                                     <button
-                                        onClick={() => confirm('QR lama akan tidak berlaku. Lanjut?') && router.post(route('admin.qr.regenerate', u.id), {}, { preserveScroll: true })}
-                                        className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-xs font-semibold hover:bg-red-50 dark:hover:bg-red-900/20 transition"
+                                        disabled={busyId === u.id}
+                                        onClick={() => {
+                                            if (!confirm('QR lama akan tidak berlaku. Lanjut?')) return;
+                                            setBusyId(u.id);
+                                            router.post(route('admin.qr.regenerate', u.id), {}, { preserveScroll: true, onFinish: () => setBusyId(null) });
+                                        }}
+                                        className="flex items-center gap-1.5 px-4 py-2 rounded-xl border border-red-200 dark:border-red-800 text-red-600 dark:text-red-400 text-xs font-semibold hover:bg-red-50 dark:hover:bg-red-900/20 transition disabled:opacity-50"
                                     >
                                         <RefreshCw size={13} /> Buat Ulang
                                     </button>
@@ -54,7 +62,7 @@ export default function QR({ units }) {
             </div>
 
             {/* Pagination */}
-            {units.links?.length > 3 && (
+            {units?.links?.length > 3 && (
                 <div className="flex items-center justify-center gap-1 mt-6">
                     {units.links.map((link, i) => (
                         link.url ? (

@@ -1,5 +1,5 @@
-import { Link, usePage } from '@inertiajs/react';
-import { useEffect, useState } from 'react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { memo, useEffect, useState } from 'react';
 import {
   GraduationCap,
   Bell,
@@ -25,10 +25,37 @@ export function useDark() {
   return [dark, setDark];
 }
 
+const HeaderSearch = memo(function HeaderSearch({ currentUrl }) {
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const handleKeyDown = (e) => {
+    if (e.key === 'Enter' && searchQuery.trim()) {
+      const match = String(currentUrl || '').match(/^\/facilities\/(library|saung|room)/);
+      const targetCategory = match ? match[1] : 'room';
+      router.get(route('facilities.index', targetCategory), { q: searchQuery.trim() });
+    }
+  };
+
+  return (
+    <div className="hidden flex-1 max-w-md lg:block">
+      <div className="relative">
+        <Search className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
+        <input
+          type="text"
+          placeholder="Search facilities, rooms, or ask AI..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          onKeyDown={handleKeyDown}
+          className="w-full rounded-2xl border border-slate-200/90 bg-slate-50/70 py-2 pr-4 pl-10 text-sm text-slate-700 placeholder-slate-400 transition focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700/80 dark:bg-slate-800/40 dark:text-slate-200 dark:placeholder-slate-500 dark:focus:border-blue-400 dark:focus:bg-slate-900"
+        />
+      </div>
+    </div>
+  );
+});
+
 export default function Shell({ title, items = [], children, brand = 'CampusSpace' }) {
   const { url, props } = usePage();
   const [dark, setDark] = useDark();
-  const [searchQuery, setSearchQuery] = useState('');
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
 
@@ -36,10 +63,17 @@ export default function Shell({ title, items = [], children, brand = 'CampusSpac
   const user = props.auth?.user || {};
   const unreadCount = props.unread || 0;
 
+  const currentPath = String(url || '/').split('?')[0];
   const active = (href) => {
     if (!href) return false;
-    if (url === href) return true;
-    if (href.length > 1 && (url.startsWith(href + '/') || url.startsWith(href + '?'))) return true;
+    let hrefPath = href;
+    try {
+      hrefPath = new URL(href, 'http://localhost').pathname;
+    } catch {
+      hrefPath = String(href).split('?')[0];
+    }
+    if (currentPath === hrefPath) return true;
+    if (hrefPath.length > 1 && currentPath.startsWith(hrefPath + '/')) return true;
     return false;
   };
 
@@ -159,23 +193,7 @@ export default function Shell({ title, items = [], children, brand = 'CampusSpac
           </div>
 
           {/* Desktop Search Bar (Matching Mockup) */}
-          <div className="hidden flex-1 max-w-md lg:block">
-            <div className="relative">
-              <Search className="absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-slate-400" />
-              <input
-                type="text"
-                placeholder="Search facilities, rooms, or ask AI..."
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter' && searchQuery.trim()) {
-                    window.location.href = route('facilities.index', 'library') + `?q=${encodeURIComponent(searchQuery)}`;
-                  }
-                }}
-                className="w-full rounded-2xl border border-slate-200/90 bg-slate-50/70 py-2 pr-4 pl-10 text-sm text-slate-700 placeholder-slate-400 transition focus:border-blue-500 focus:bg-white focus:outline-none focus:ring-2 focus:ring-blue-500/20 dark:border-slate-700/80 dark:bg-slate-800/40 dark:text-slate-200 dark:placeholder-slate-500 dark:focus:border-blue-400 dark:focus:bg-slate-900"
-              />
-            </div>
-          </div>
+          <HeaderSearch currentUrl={url} />
 
           {/* Right Header: Dark Mode, Notifications, User Avatar */}
           <div className="flex items-center gap-3">

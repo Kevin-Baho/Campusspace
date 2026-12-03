@@ -120,9 +120,10 @@ export default function AvailabilityPage({ unitsByCategory, selectedCategory, fi
 
             {/* Availability Matrix by Category */}
             <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12 space-y-12">
-                {Object.entries(unitsByCategory).map(([categoryName, unitList]) => {
-                    const total = unitList.length;
-                    const available = unitList.filter((u) => u.available).length;
+                {Object.entries(unitsByCategory || {}).map(([categoryName, unitList]) => {
+                    const safeList = Array.isArray(unitList) ? unitList : [];
+                    const total = safeList.length;
+                    const available = safeList.filter((u) => u.available).length;
                     const percent = total > 0 ? Math.round((available / total) * 100) : 0;
 
                     return (
@@ -156,7 +157,7 @@ export default function AvailabilityPage({ unitsByCategory, selectedCategory, fi
 
                             {/* Units Grid */}
                             <div className="grid grid-cols-2 sm:grid-cols-4 md:grid-cols-6 lg:grid-cols-8 gap-3">
-                                {unitList.map((u) => (
+                                {safeList.map((u) => (
                                     <Link
                                         key={u.id}
                                         href={route('login', { redirect: `/facilities/${categoryName}` })}
