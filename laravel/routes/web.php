@@ -27,6 +27,7 @@ RateLimiter::for('checkin', fn (Request $r) => Limit::perMinute(20)->by($r->user
 */
 
 Route::get('/', [PublicController::class, 'home'])->name('public.home');
+Route::get('/avatars/{user}', [ProfileController::class, 'showAvatar'])->name('avatars.show');
 
 Route::get('/public-facilities', [PublicController::class, 'facilities'])->name('public.facilities');
 Route::get('/public-facilities/{id}', [PublicController::class, 'facilityDetail'])->name('public.facilityDetail');

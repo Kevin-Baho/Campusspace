@@ -131,4 +131,23 @@ class AuditRegressionTest extends CampusSpaceTestCase
         $this->actingAs($student)->get('/facilities/saung?q=saung-e')->assertOk();
         $this->actingAs($student)->get('/notifications')->assertOk();
     }
+
+    public function test_persistent_avatar_upload_and_serving(): void
+    {
+        $student = $this->user('student');
+        $png = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=');
+        $file = \Illuminate\Http\UploadedFile::fake()->createWithContent('avatar.png', $png);
+
+        $this->actingAs($student)->patch('/profile', [
+            'name' => $student->name,
+            'email' => $student->email,
+            'avatar' => $file,
+        ])->assertSessionHasNoErrors();
+
+        $student->refresh();
+        $this->assertStringStartsWith('/avatars/' . $student->id, (string) $student->avatar);
+        $this->assertNotEmpty($student->avatar_data);
+
+        $this->get('/avatars/' . $student->id)->assertOk();
+    }
 }

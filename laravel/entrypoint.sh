@@ -1,6 +1,10 @@
 #!/bin/sh
-# Entrypoint: jalankan migration, lalu start FrankenPHP segera agar healthcheck Vercel tidak timeout.
+# Entrypoint: cache config/route saat runtime, jalankan migration, lalu start FrankenPHP.
 # Seeder dijalankan di background bila data belum lengkap.
+
+echo "[entrypoint] Caching config and routes..."
+php artisan config:cache || echo "[entrypoint] WARNING: config:cache failed"
+php artisan route:cache || echo "[entrypoint] WARNING: route:cache failed"
 
 echo "[entrypoint] Running migrations..."
 php artisan migrate --force || echo "[entrypoint] WARNING: migration failed, continuing..."

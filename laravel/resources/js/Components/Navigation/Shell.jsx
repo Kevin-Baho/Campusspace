@@ -58,10 +58,15 @@ export default function Shell({ title, items = [], children, brand = 'CampusSpac
   const [dark, setDark] = useDark();
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [avatarFailed, setAvatarFailed] = useState(false);
 
   const flash = props.flash || {};
   const user = props.auth?.user || {};
   const unreadCount = props.unread || 0;
+
+  useEffect(() => {
+    setAvatarFailed(false);
+  }, [user.avatar]);
 
   const currentPath = String(url || '/').split('?')[0];
   const active = (href) => {
@@ -226,8 +231,13 @@ export default function Shell({ title, items = [], children, brand = 'CampusSpac
                 className="flex items-center gap-2.5 rounded-full border border-slate-200 bg-white p-1 pr-3 shadow-xs transition hover:border-slate-300 dark:border-slate-700 dark:bg-slate-800/80 dark:hover:border-slate-600"
               >
                 <div className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 text-xs font-bold text-white shadow-sm">
-                  {user.avatar ? (
-                    <img src={user.avatar} alt={user.name} className="h-full w-full object-cover" />
+                  {user.avatar && !avatarFailed ? (
+                    <img
+                      src={user.avatar}
+                      alt={user.name || 'Avatar'}
+                      onError={() => setAvatarFailed(true)}
+                      className="h-full w-full object-cover"
+                    />
                   ) : (
                     user.name ? user.name.slice(0, 2).toUpperCase() : 'CS'
                   )}

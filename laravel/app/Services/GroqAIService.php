@@ -55,6 +55,7 @@ class GroqAIService
 
         if ($user) {
             $active = Booking::with('unit')->where('user_id', $user->id)->active()->first();
+            $lines[] = "Status Pengguna: SUDAH LOGIN atas nama {$user->name} (role: {$user->role}). Sapa dengan nama akunnya dan JANGAN suruh login.";
             $lines[] = $active
                 ? "Booking aktif pengguna: unit {$active->unit->code}, {$active->starts_at->format('H:i')}-{$active->ends_at->format('H:i')}, status {$active->status}."
                 : 'Pengguna tidak memiliki booking aktif.';

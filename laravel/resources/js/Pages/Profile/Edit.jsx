@@ -20,6 +20,12 @@ function ProfileInfoForm({ mustVerifyEmail, status }) {
         _method: 'patch',
     });
     const [preview, setPreview] = useState(user.avatar || null);
+    const [imgError, setImgError] = useState(false);
+
+    useEffect(() => {
+        setPreview(user.avatar || null);
+        setImgError(false);
+    }, [user.avatar]);
 
     useEffect(() => {
         return () => {
@@ -38,6 +44,7 @@ function ProfileInfoForm({ mustVerifyEmail, status }) {
         const nextUrl = URL.createObjectURL(file);
         objectUrlRef.current = nextUrl;
         setData((prev) => ({ ...prev, avatar: file, remove_avatar: false }));
+        setImgError(false);
         setPreview(nextUrl);
     };
 
@@ -67,8 +74,8 @@ function ProfileInfoForm({ mustVerifyEmail, status }) {
                 {/* Foto Profil */}
                 <div className="flex flex-wrap items-center gap-4 pb-2 border-b border-slate-100 dark:border-slate-700">
                     <div className="w-16 h-16 rounded-2xl overflow-hidden bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center text-white text-xl font-bold shadow-sm shrink-0">
-                        {preview ? (
-                            <img src={preview} alt="Preview Foto Profil" className="w-full h-full object-cover" />
+                        {preview && !imgError ? (
+                            <img src={preview} alt="Preview Foto Profil" onError={() => setImgError(true)} className="w-full h-full object-cover" />
                         ) : (
                             initials
                         )}
@@ -278,7 +285,12 @@ function DeleteAccountSection() {
 
 export default function Edit({ mustVerifyEmail, status }) {
     const user = usePage().props.auth?.user || {};
+    const [headerAvatarError, setHeaderAvatarError] = useState(false);
     const initials = user.name?.split(' ').map((n) => n[0]).slice(0, 2).join('').toUpperCase();
+
+    useEffect(() => {
+        setHeaderAvatarError(false);
+    }, [user.avatar]);
 
     const menuItems = [
         { icon: BookOpen, label: 'Riwayat Booking', href: route('bookings.history') },
@@ -294,8 +306,8 @@ export default function Edit({ mustVerifyEmail, status }) {
             <div className="bg-gradient-to-r from-blue-600 to-indigo-600 rounded-2xl p-5 text-white mb-5">
                 <div className="flex items-center gap-4">
                     <div className="w-16 h-16 rounded-2xl overflow-hidden bg-white/20 backdrop-blur flex items-center justify-center text-2xl font-bold shadow-lg shrink-0">
-                        {user.avatar ? (
-                            <img src={user.avatar} alt={user.name} className="w-full h-full object-cover" />
+                        {user.avatar && !headerAvatarError ? (
+                            <img src={user.avatar} alt={user.name} onError={() => setHeaderAvatarError(true)} className="w-full h-full object-cover" />
                         ) : (
                             initials
                         )}

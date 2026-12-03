@@ -12,7 +12,7 @@ class User extends Authenticatable
 
     // `role` TIDAK fillable: mencegah mass-assignment eskalasi hak akses.
     protected $fillable = ['name', 'email', 'password', 'student_id', 'phone', 'department', 'bio', 'avatar'];
-    protected $hidden = ['password', 'remember_token'];
+    protected $hidden = ['password', 'remember_token', 'avatar_data'];
 
     protected function casts(): array
     {

@@ -3,13 +3,13 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\ProfileUpdateRequest;
+use App\Models\User;
 use App\Support\CampusCache;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Redirect;
-use Illuminate\Support\Str;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -50,35 +50,21 @@ class ProfileController extends Controller
         };
 
         $oldAvatarToDelete = null;
-        $newUploadedPath = null;
 
         if ($request->boolean('remove_avatar')) {
             $oldAvatarToDelete = $user->avatar;
             $user->avatar = null;
+            $user->avatar_data = null;
         }
 
         if ($request->hasFile('avatar')) {
-            $dir = public_path('uploads/avatars');
-            if (!is_dir($dir)) {
-                mkdir($dir, 0755, true);
-            }
             $file = $request->file('avatar');
-            $ext = $file->extension() ?: 'jpg';
-            $filename = 'avatar_' . $user->id . '_' . time() . '_' . Str::random(8) . '.' . $ext;
-            $file->move($dir, $filename);
-            $newUploadedPath = '/uploads/avatars/' . $filename;
             $oldAvatarToDelete = $oldAvatarToDelete ?? $user->avatar;
-            $user->avatar = $newUploadedPath;
+            $user->avatar_data = $this->encodeAvatarDataUri($file);
+            $user->avatar = '/avatars/' . $user->id . '?v=' . time();
         }
 
-        try {
-            $user->save();
-        } catch (\Throwable $e) {
-            if ($newUploadedPath) {
-                $deleteAvatarFile($newUploadedPath);
-            }
-            throw $e;
-        }
+        $user->save();
 
         if ($oldAvatarToDelete && $oldAvatarToDelete !== $user->avatar) {
             $deleteAvatarFile($oldAvatarToDelete);
@@ -89,6 +75,67 @@ class ProfileController extends Controller
         }
 
         return Redirect::route('profile.edit')->with('success', 'Profil berhasil diperbarui.');
+    }
+
+    /**
+     * Serve persistent avatar image from database (or legacy local file).
+     */
+    public function showAvatar(User $user)
+    {
+        $dataUri = $user->avatar_data;
+        if (is_string($dataUri) && preg_match('/^data:(image\/[a-zA-Z0-9.+-]+);base64,(.+)$/', $dataUri, $m)) {
+            $binary = base64_decode($m[2], true);
+            if ($binary !== false) {
+                return response($binary, 200, [
+                    'Content-Type' => $m[1],
+                    'Cache-Control' => 'public, max-age=604800',
+                ]);
+            }
+        }
+
+        if ($user->avatar && str_starts_with($user->avatar, '/uploads/avatars/')) {
+            $full = public_path(ltrim(explode('?', $user->avatar)[0], '/'));
+            if (is_file($full)) {
+                return response()->file($full, [
+                    'Cache-Control' => 'public, max-age=604800',
+                ]);
+            }
+        }
+
+        abort(404);
+    }
+
+    private function encodeAvatarDataUri(\Illuminate\Http\UploadedFile $file): string
+    {
+        $raw = @file_get_contents($file->getRealPath());
+        $mime = $file->getMimeType() ?: 'image/jpeg';
+
+        if ($raw !== false && function_exists('imagecreatefromstring') && function_exists('imagejpeg')) {
+            $img = @imagecreatefromstring($raw);
+            if ($img !== false) {
+                $w = imagesx($img);
+                $h = imagesy($img);
+                $maxDim = 256;
+                if ($w > $maxDim || $h > $maxDim) {
+                    $scale = min($maxDim / max($w, 1), $maxDim / max($h, 1));
+                    $nw = max(1, (int) round($w * $scale));
+                    $nh = max(1, (int) round($h * $scale));
+                    $resized = imagecreatetruecolor($nw, $nh);
+                    imagecopyresampled($resized, $img, 0, 0, 0, 0, $nw, $nh, $w, $h);
+                    imagedestroy($img);
+                    $img = $resized;
+                }
+                ob_start();
+                imagejpeg($img, null, 82);
+                $jpeg = ob_get_clean();
+                imagedestroy($img);
+                if (is_string($jpeg) && $jpeg !== '') {
+                    return 'data:image/jpeg;base64,' . base64_encode($jpeg);
+                }
+            }
+        }
+
+        return 'data:' . $mime . ';base64,' . base64_encode((string) $raw);
     }
 
     /**

@@ -36,37 +36,52 @@ const ChatMessage = memo(function ChatMessage({ m }) {
 });
 
 export default function Chat({ messages = [] }) {
-  const { data, setData, post, processing, errors, reset } = useForm({ message: '' });
-  const [quickSending, setQuickSending] = useState(false);
+  const { data, setData, errors, reset } = useForm({ message: '' });
+  const [sending, setSending] = useState(false);
+  const [pendingMsg, setPendingMsg] = useState(null);
   const endRef = useRef(null);
-  const busy = processing || quickSending;
+  const busy = sending;
   const safeMessages = Array.isArray(messages) ? messages : [];
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [safeMessages.length, busy]);
+  }, [safeMessages.length, pendingMsg, busy]);
+
+  const submitMessage = (text, restoreOnFail = false) => {
+    const trimmed = String(text || '').trim();
+    if (!trimmed || busy) return;
+
+    setSending(true);
+    setPendingMsg({ id: `pending-${Date.now()}`, role: 'user', content: trimmed });
+    if (restoreOnFail) {
+      reset();
+    }
+
+    router.post(
+      route('ai.message'),
+      { message: trimmed },
+      {
+        preserveScroll: true,
+        onError: () => {
+          if (restoreOnFail) {
+            setData('message', trimmed);
+          }
+        },
+        onFinish: () => {
+          setPendingMsg(null);
+          setSending(false);
+        },
+      }
+    );
+  };
 
   const send = (e) => {
     e?.preventDefault();
-    if (!data.message.trim() || busy) return;
-    post(route('ai.message'), {
-      preserveScroll: true,
-      onSuccess: () => reset(),
-    });
+    submitMessage(data.message, true);
   };
 
   const sendPrompt = (text) => {
-    if (!text?.trim() || busy) return;
-    setQuickSending(true);
-    router.post(
-      route('ai.message'),
-      { message: text },
-      {
-        preserveScroll: true,
-        onSuccess: () => reset(),
-        onFinish: () => setQuickSending(false),
-      }
-    );
+    submitMessage(text, false);
   };
 
   const samplePrompts = [
@@ -152,6 +167,9 @@ export default function Chat({ messages = [] }) {
           {safeMessages.map((m) => (
             <ChatMessage key={m.id} m={m} />
           ))}
+
+          {/* Optimistic Pending User Message */}
+          {pendingMsg && <ChatMessage m={pendingMsg} />}
 
           {/* Typing Indicator */}
           {busy && (
