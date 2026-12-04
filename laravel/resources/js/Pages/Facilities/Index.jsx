@@ -72,7 +72,7 @@ function UnitCardView({ unit, rating, onView, isAdmin = false }) {
     const f = unit.facility;
     const available = unit.available;
     return (
-        <div className="bg-white dark:bg-slate-800 rounded-2xl border border-slate-100 dark:border-slate-700 shadow-sm overflow-hidden flex flex-col">
+        <div className="cs-card-luxury bg-white dark:bg-slate-800 rounded-2xl border border-slate-200/80 dark:border-slate-700/80 overflow-hidden flex flex-col">
             {/* Top color bar */}
             <div className={`h-1.5 ${available ? 'bg-gradient-to-r from-green-400 to-emerald-400' : 'bg-slate-200 dark:bg-slate-700'}`} />
             <div className="p-4 flex flex-col flex-1">

@@ -21,10 +21,10 @@ function BookingCard({ b, busyId, onCancel }) {
     return (
         <div
             onClick={() => needsCheckIn && router.visit(route('checkin.index'))}
-            className={`bg-white dark:bg-slate-800 rounded-2xl border shadow-sm p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 transition ${
+            className={`cs-card-luxury bg-white dark:bg-slate-800 rounded-2xl border p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 ${
                 needsCheckIn
-                    ? 'border-amber-200 dark:border-amber-800/60 cursor-pointer hover:border-amber-400 hover:shadow-md'
-                    : 'border-slate-100 dark:border-slate-700'
+                    ? 'border-amber-200 dark:border-amber-800/60 cursor-pointer hover:border-amber-400'
+                    : 'border-slate-200/80 dark:border-slate-700/80'
             }`}
         >
             <div className="flex items-start gap-3">

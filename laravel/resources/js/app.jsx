@@ -44,6 +44,57 @@ class AppErrorBoundary extends Component {
 
 const appName = import.meta.env.VITE_APP_NAME || 'Laravel';
 
+function initLuxuryClickRipple() {
+    if (typeof window === 'undefined' || typeof document === 'undefined') return;
+    if (window.__csRippleBound) return;
+    window.__csRippleBound = true;
+
+    const prefersReduced = () =>
+        window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+    document.addEventListener(
+        'pointerdown',
+        (e) => {
+            if (e.button !== 0 || prefersReduced()) return;
+            const target = e.target?.closest?.('button, a[href], [role="button"], .cs-interactive');
+            if (!target) return;
+            if (
+                target.disabled ||
+                target.getAttribute('aria-disabled') === 'true' ||
+                target.classList.contains('cursor-not-allowed')
+            ) {
+                return;
+            }
+
+            // Contained ripple inside luxury overflow-hidden buttons
+            if (target.classList.contains('cs-btn-luxury')) {
+                const rect = target.getBoundingClientRect();
+                const inner = document.createElement('span');
+                inner.className = 'cs-inner-ripple';
+                inner.style.left = `${e.clientX - rect.left}px`;
+                inner.style.top = `${e.clientY - rect.top}px`;
+                target.appendChild(inner);
+                const cleanupInner = () => inner.remove();
+                inner.addEventListener('animationend', cleanupInner, { once: true });
+                setTimeout(cleanupInner, 600);
+            }
+
+            // Crisp radial click ring at pointer position
+            const ring = document.createElement('span');
+            ring.className = 'cs-pointer-ripple';
+            ring.style.left = `${e.clientX}px`;
+            ring.style.top = `${e.clientY}px`;
+            document.body.appendChild(ring);
+            const cleanupRing = () => ring.remove();
+            ring.addEventListener('animationend', cleanupRing, { once: true });
+            setTimeout(cleanupRing, 520);
+        },
+        { passive: true }
+    );
+}
+
+initLuxuryClickRipple();
+
 createInertiaApp({
     title: (title) => `${title} - ${appName}`,
     resolve: (name) =>

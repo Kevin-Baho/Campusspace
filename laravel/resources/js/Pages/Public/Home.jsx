@@ -19,15 +19,15 @@ export default function HomePage({ stats, featuredFacilities, recentReviews }) {
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
                     <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
                         {/* Text Left */}
-                        <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-                            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-900 text-blue-700 dark:text-blue-300 text-xs font-semibold shadow-sm">
+                        <div className="cs-fade-up lg:col-span-7 space-y-6 text-center lg:text-left">
+                            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50/90 dark:bg-blue-950/60 border border-blue-200/80 dark:border-blue-800/80 text-blue-700 dark:text-blue-300 text-xs font-semibold shadow-sm backdrop-blur-sm">
                                 <Sparkles size={14} className="text-blue-600 dark:text-blue-400" />
                                 <span>Platform Reservasi Fasilitas Cerdas Kampus</span>
                             </div>
 
                             <h1 className="text-4xl sm:text-5xl lg:text-6xl font-black tracking-tight text-slate-900 dark:text-white leading-[1.15]">
                                 Temukan Ruang Belajar & Fasilitas Terbaik{' '}
-                                <span className="text-blue-600 dark:text-blue-400">
+                                <span className="bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 bg-clip-text text-transparent dark:from-blue-400 dark:via-indigo-400 dark:to-violet-400">
                                     Institut Del
                                 </span>
                             </h1>
@@ -39,14 +39,14 @@ export default function HomePage({ stats, featuredFacilities, recentReviews }) {
                             <div className="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 pt-2">
                                 <Link
                                     href={route('public.facilities')}
-                                    className="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 group transition-all"
+                                    className="cs-btn-luxury w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 text-white font-bold text-sm shadow-lg shadow-blue-600/25 flex items-center justify-center gap-2 group"
                                 >
                                     Eksplor Fasilitas <ArrowRight size={16} className="group-hover:translate-x-1 transition-transform" />
                                 </Link>
 
                                 <Link
                                     href={route('public.availability')}
-                                    className="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-white dark:bg-[#0B132B] border border-slate-200 dark:border-slate-800 hover:bg-slate-50 dark:hover:bg-slate-800 text-slate-700 dark:text-slate-200 font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2"
+                                    className="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-white/90 dark:bg-[#0B132B]/90 backdrop-blur-sm border border-slate-200 dark:border-slate-700/80 hover:bg-slate-50 dark:hover:bg-slate-800 hover:border-blue-300 dark:hover:border-blue-700 text-slate-700 dark:text-slate-200 font-bold text-sm shadow-sm transition-all flex items-center justify-center gap-2"
                                 >
                                     <Clock size={16} className="text-blue-600 dark:text-blue-400" /> Cek Ketersediaan Real-Time
                                 </Link>
@@ -70,9 +70,9 @@ export default function HomePage({ stats, featuredFacilities, recentReviews }) {
                         </div>
 
                         {/* Interactive Widget Right */}
-                        <div className="lg:col-span-5">
-                            <div className="relative mx-auto max-w-md">
-                                <div className="bg-white dark:bg-[#0B132B] rounded-3xl border border-slate-200 dark:border-slate-800 p-6 shadow-xl space-y-4">
+                        <div className="cs-fade-up cs-delay-2 lg:col-span-5">
+                            <div className="cs-float-slow relative mx-auto max-w-md">
+                                <div className="cs-card-luxury bg-white/95 dark:bg-[#0B132B]/90 backdrop-blur-xl rounded-3xl border border-slate-200/80 dark:border-slate-700/70 p-6 space-y-4">
                                     <div className="flex items-center justify-between pb-3 border-b border-slate-100 dark:border-slate-800">
                                         <div className="flex items-center gap-2.5">
                                             <div className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping"></div>
@@ -172,7 +172,7 @@ export default function HomePage({ stats, featuredFacilities, recentReviews }) {
 
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
                         {/* 1. Perpustakaan */}
-                        <div className="group rounded-3xl bg-slate-50 dark:bg-[#070D1E] border border-slate-200 dark:border-slate-800 p-7 hover:border-blue-400 hover:shadow-lg transition-all">
+                        <div className="cs-card-luxury group rounded-3xl bg-slate-50/90 dark:bg-[#070D1E] border border-slate-200/90 dark:border-slate-800 p-7 hover:border-blue-400/80">
                             <div className="w-14 h-14 rounded-2xl bg-blue-100 dark:bg-blue-950/60 text-blue-600 dark:text-blue-400 flex items-center justify-center text-2xl mb-6 group-hover:scale-105 transition-transform">
                                 📚
                             </div>
@@ -189,7 +189,7 @@ export default function HomePage({ stats, featuredFacilities, recentReviews }) {
                         </div>
 
                         {/* 2. Saung Outdoor */}
-                        <div className="group rounded-3xl bg-slate-50 dark:bg-[#070D1E] border border-slate-200 dark:border-slate-800 p-7 hover:border-emerald-400 hover:shadow-lg transition-all">
+                        <div className="cs-card-luxury group rounded-3xl bg-slate-50/90 dark:bg-[#070D1E] border border-slate-200/90 dark:border-slate-800 p-7 hover:border-emerald-400/80">
                             <div className="w-14 h-14 rounded-2xl bg-emerald-100 dark:bg-emerald-950/60 text-emerald-600 dark:text-emerald-400 flex items-center justify-center text-2xl mb-6 group-hover:scale-105 transition-transform">
                                 🏡
                             </div>
@@ -206,7 +206,7 @@ export default function HomePage({ stats, featuredFacilities, recentReviews }) {
                         </div>
 
                         {/* 3. Ruangan Rapat */}
-                        <div className="group rounded-3xl bg-slate-50 dark:bg-[#070D1E] border border-slate-200 dark:border-slate-800 p-7 hover:border-indigo-400 hover:shadow-lg transition-all">
+                        <div className="cs-card-luxury group rounded-3xl bg-slate-50/90 dark:bg-[#070D1E] border border-slate-200/90 dark:border-slate-800 p-7 hover:border-indigo-400/80">
                             <div className="w-14 h-14 rounded-2xl bg-indigo-100 dark:bg-indigo-950/60 text-indigo-600 dark:text-indigo-400 flex items-center justify-center text-2xl mb-6 group-hover:scale-105 transition-transform">
                                 🚪
                             </div>
@@ -249,7 +249,7 @@ export default function HomePage({ stats, featuredFacilities, recentReviews }) {
                         {(Array.isArray(featuredFacilities) ? featuredFacilities : []).map((f) => (
                             <div
                                 key={f.id}
-                                className="bg-white dark:bg-[#0B132B] rounded-3xl border border-slate-200 dark:border-slate-800 overflow-hidden shadow-sm hover:shadow-md transition flex flex-col"
+                                className="cs-card-luxury bg-white dark:bg-[#0B132B] rounded-3xl border border-slate-200/80 dark:border-slate-800 overflow-hidden flex flex-col"
                             >
                                 {/* Header clean banner */}
                                 <div className="h-28 bg-slate-900 dark:bg-slate-900/80 border-b border-slate-800 p-5 flex items-start justify-between text-white relative">
@@ -302,7 +302,7 @@ export default function HomePage({ stats, featuredFacilities, recentReviews }) {
                                         </Link>
                                         <Link
                                             href={route('login', { redirect: `/facilities/${f.category}` })}
-                                            className="flex-1 text-center py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow transition"
+                                            className="cs-btn-luxury flex-1 text-center py-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-bold shadow"
                                         >
                                             Booking Now
                                         </Link>

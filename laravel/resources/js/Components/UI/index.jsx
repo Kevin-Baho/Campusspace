@@ -1,7 +1,7 @@
 import { Link } from '@inertiajs/react';
 
 export const Card = ({ className = '', children }) => (
-  <div className={`rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-700 dark:bg-slate-800 ${className}`}>{children}</div>
+  <div className={`rounded-2xl border border-slate-200/80 bg-white/95 p-5 shadow-sm backdrop-blur-sm dark:border-slate-700/80 dark:bg-slate-800/90 ${className}`}>{children}</div>
 );
 
 const tones = {
@@ -27,11 +27,11 @@ export const StatusBadge = ({ status }) => {
 
 export const Button = ({ as: As = 'button', variant = 'primary', className = '', ...p }) => {
   const v = {
-    primary: 'bg-gradient-to-r from-blue-600 to-violet-600 text-white hover:opacity-90',
-    ghost: 'border border-slate-300 text-slate-700 hover:bg-slate-100 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700',
-    danger: 'bg-rose-600 text-white hover:bg-rose-700',
+    primary: 'cs-btn-luxury bg-gradient-to-r from-blue-600 via-indigo-600 to-violet-600 text-white shadow-md shadow-blue-600/20 hover:opacity-95',
+    ghost: 'border border-slate-300/90 text-slate-700 hover:bg-slate-100/80 hover:border-slate-400/70 dark:border-slate-600 dark:text-slate-200 dark:hover:bg-slate-700/80',
+    danger: 'cs-btn-luxury bg-gradient-to-r from-rose-600 to-red-600 text-white shadow-md shadow-rose-600/20 hover:opacity-95',
   }[variant];
-  return <As {...p} className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition disabled:opacity-50 ${v} ${className}`} />;
+  return <As {...p} className={`inline-flex items-center justify-center gap-2 rounded-xl px-4 py-2 text-sm font-medium transition-all duration-200 active:scale-[0.97] disabled:opacity-50 ${v} ${className}`} />;
 };
 
 export const Field = ({ label, error, children }) => (
@@ -50,7 +50,7 @@ export const Empty = ({ children }) => (
 export const Pagination = ({ links = [] }) => links.length > 3 ? (
   <div className="mt-4 flex flex-wrap gap-1">
     {links.map((l, i) => l.url
-      ? <Link key={i} href={l.url} preserveScroll className={`rounded-lg px-3 py-1 text-sm ${l.active ? 'bg-blue-600 text-white' : 'bg-slate-100 dark:bg-slate-700 dark:text-slate-200'}`} dangerouslySetInnerHTML={{ __html: l.label }} />
+      ? <Link key={i} href={l.url} preserveScroll className={`rounded-lg px-3 py-1 text-sm font-medium transition-all duration-150 ${l.active ? 'bg-gradient-to-r from-blue-600 to-indigo-600 text-white shadow-sm shadow-blue-500/25' : 'bg-slate-100 text-slate-700 hover:bg-slate-200 dark:bg-slate-700 dark:text-slate-200 dark:hover:bg-slate-600'}`} dangerouslySetInnerHTML={{ __html: l.label }} />
       : <span key={i} className="px-3 py-1 text-sm text-slate-400" dangerouslySetInnerHTML={{ __html: l.label }} />)}
   </div>
 ) : null;

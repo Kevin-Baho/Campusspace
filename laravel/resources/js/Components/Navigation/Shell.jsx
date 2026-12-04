@@ -93,8 +93,8 @@ export default function Shell({ title, items = [], children, brand = 'CampusSpac
       {/* ============================================================== */}
       {menuOpen && (
         <div className="fixed inset-0 z-50 flex">
-          <div className="fixed inset-0 bg-black/50 backdrop-blur-xs" onClick={() => setMenuOpen(false)} />
-          <aside className="relative z-10 flex w-72 max-w-[85vw] flex-col justify-between border-r border-slate-800 bg-[#0B132B] p-5 text-slate-300 shadow-2xl dark:bg-[#060A18]">
+          <div className="cs-fade-in fixed inset-0 bg-slate-950/60 backdrop-blur-sm" onClick={() => setMenuOpen(false)} />
+          <aside className="cs-drawer-in relative z-10 flex w-72 max-w-[85vw] flex-col justify-between border-r border-slate-800/80 bg-[#0B132B]/95 p-5 text-slate-300 shadow-2xl backdrop-blur-xl dark:bg-[#060A18]/95">
             <div className="flex-1 overflow-y-auto pr-1">
               <div className="mb-6 flex items-center justify-between">
                 <Link href={homeHref} onClick={() => setMenuOpen(false)} className="flex items-center gap-3">
@@ -177,7 +177,7 @@ export default function Shell({ title, items = [], children, brand = 'CampusSpac
       {/* ============================================================== */}
       <div>
         {/* Top Header */}
-        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-slate-200/80 bg-white/90 px-4 backdrop-blur-md dark:border-slate-800 dark:bg-[#070D1E]/90 sm:px-6">
+        <header className="sticky top-0 z-20 flex h-16 items-center justify-between gap-3 border-b border-slate-200/75 bg-white/80 px-4 shadow-[0_1px_12px_-4px_rgba(15,23,42,0.06)] backdrop-blur-xl dark:border-slate-800/80 dark:bg-[#070D1E]/80 sm:px-6">
           {/* Left: Hamburger Button + Brand */}
           <div className="flex items-center gap-3">
             <button
@@ -257,7 +257,7 @@ export default function Shell({ title, items = [], children, brand = 'CampusSpac
               {userMenuOpen && (
                 <>
                   <div className="fixed inset-0 z-30" onClick={() => setUserMenuOpen(false)} />
-                  <div className="absolute right-0 mt-2 z-40 w-52 rounded-2xl border border-slate-100 bg-white py-2 shadow-xl dark:border-slate-800 dark:bg-slate-900">
+                  <div className="cs-dropdown-in absolute right-0 mt-2 z-40 w-52 rounded-2xl border border-slate-200/80 bg-white/95 py-2 shadow-2xl backdrop-blur-xl dark:border-slate-700/80 dark:bg-slate-900/95">
                     <div className="border-b border-slate-100 px-4 py-2 dark:border-slate-800">
                       <p className="text-sm font-semibold text-slate-900 dark:text-white truncate">{user.name}</p>
                       <p className="text-xs text-slate-500 truncate">{user.email}</p>
@@ -305,13 +305,13 @@ export default function Shell({ title, items = [], children, brand = 'CampusSpac
         <main className="mx-auto max-w-7xl px-4 py-6 pb-10 sm:px-6">
           {/* Flash Messages with Modern Cards */}
           {flash.success && (
-            <div className="mb-6 flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/90 p-4 text-sm text-emerald-800 shadow-sm dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-300">
+            <div className="cs-fade-up mb-6 flex items-center gap-3 rounded-2xl border border-emerald-200 bg-emerald-50/90 p-4 text-sm text-emerald-800 shadow-sm backdrop-blur-sm dark:border-emerald-800/40 dark:bg-emerald-950/30 dark:text-emerald-300">
               <CheckCircle2 className="h-5 w-5 shrink-0 text-emerald-600 dark:text-emerald-400" />
               <span className="font-medium">{flash.success}</span>
             </div>
           )}
           {flash.error && (
-            <div className="mb-6 flex items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50/90 p-4 text-sm text-rose-800 shadow-sm dark:border-rose-800/40 dark:bg-rose-950/30 dark:text-rose-300">
+            <div className="cs-fade-up mb-6 flex items-center gap-3 rounded-2xl border border-rose-200 bg-rose-50/90 p-4 text-sm text-rose-800 shadow-sm backdrop-blur-sm dark:border-rose-800/40 dark:bg-rose-950/30 dark:text-rose-300">
               <AlertCircle className="h-5 w-5 shrink-0 text-rose-600 dark:text-rose-400" />
               <span className="font-medium">{flash.error}</span>
             </div>

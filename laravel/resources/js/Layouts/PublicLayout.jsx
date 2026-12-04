@@ -98,7 +98,7 @@ export default function PublicLayout({ children, title = 'CampusSpace' }) {
             </div>
 
             {/* Navbar */}
-            <header className="sticky top-0 z-40 bg-white/90 dark:bg-[#0B132B]/90 backdrop-blur-md border-b border-slate-200 dark:border-slate-800/80 transition-colors">
+            <header className="sticky top-0 z-40 bg-white/80 dark:bg-[#0B132B]/80 backdrop-blur-xl border-b border-slate-200/80 dark:border-slate-800/80 shadow-[0_1px_16px_-6px_rgba(15,23,42,0.08)] transition-colors">
                 <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
                     {/* Brand Logo */}
                     <Link href={route('public.home')} className="flex items-center gap-2.5 group">
@@ -148,7 +148,7 @@ export default function PublicLayout({ children, title = 'CampusSpace' }) {
                         {auth?.user ? (
                             <Link
                                 href={route('dashboard')}
-                                className="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md transition"
+                                className="cs-btn-luxury flex items-center gap-1.5 px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-bold shadow-md shadow-blue-600/20"
                             >
                                 Dashboard <ChevronRight size={14} />
                             </Link>
@@ -162,7 +162,7 @@ export default function PublicLayout({ children, title = 'CampusSpace' }) {
                                 </Link>
                                 <Link
                                     href={route('register')}
-                                    className="flex items-center gap-1 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-sm transition"
+                                    className="cs-btn-luxury flex items-center gap-1 px-4 py-2 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-xs font-bold shadow-md shadow-blue-600/20"
                                 >
                                     <UserPlus size={14} /> Daftar
                                 </Link>
@@ -191,7 +191,7 @@ export default function PublicLayout({ children, title = 'CampusSpace' }) {
 
                 {/* Mobile Dropdown Menu */}
                 {mobileMenuOpen && (
-                    <div className="md:hidden border-b border-slate-200 dark:border-slate-800 bg-white dark:bg-[#0B132B] px-4 pt-3 pb-5 space-y-2">
+                    <div className="cs-dropdown-in md:hidden border-b border-slate-200 dark:border-slate-800 bg-white/95 dark:bg-[#0B132B]/95 backdrop-blur-xl px-4 pt-3 pb-5 space-y-2 shadow-xl">
                         {navLinks.map((link) => (
                             <Link
                                 key={link.name}
@@ -304,8 +304,8 @@ export default function PublicLayout({ children, title = 'CampusSpace' }) {
 
             {/* Public AI Assistant Modal */}
             {showAiModal && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-                    <div className="bg-white dark:bg-[#0B132B] rounded-3xl w-full max-w-lg shadow-2xl border border-slate-200 dark:border-slate-800 flex flex-col h-[520px] max-h-[85dvh] overflow-hidden animate-in fade-in zoom-in-95 duration-200">
+                <div className="cs-fade-in fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+                    <div className="cs-scale-in bg-white dark:bg-[#0B132B] rounded-3xl w-full max-w-lg shadow-2xl border border-slate-200/80 dark:border-slate-700/80 flex flex-col h-[520px] max-h-[85dvh] overflow-hidden">
                         {/* Header */}
                         <div className="px-5 py-4 bg-slate-900 dark:bg-slate-900 border-b border-slate-800 text-white flex items-center justify-between">
                             <div className="flex items-center gap-2.5">

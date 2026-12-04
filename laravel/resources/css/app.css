@@ -1,3 +1,279 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+@layer base {
+    html {
+        scroll-behavior: smooth;
+    }
+
+    /* Subtle tactile press feedback on interactive controls */
+    button:not(:disabled):not([aria-disabled='true']),
+    [role='button']:not([aria-disabled='true']),
+    a[href].inline-flex,
+    a[href].flex,
+    a[href].block {
+        transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    button:not(:disabled):not([aria-disabled='true']):active,
+    [role='button']:not([aria-disabled='true']):active,
+    a[href].inline-flex:active,
+    a[href].flex:active,
+    a[href].block:active {
+        transform: scale(0.972);
+    }
+}
+
+@keyframes cs-fade-up {
+    from {
+        opacity: 0;
+        transform: translateY(14px);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@keyframes cs-fade-in {
+    from {
+        opacity: 0;
+    }
+    to {
+        opacity: 1;
+    }
+}
+
+@keyframes cs-scale-in {
+    from {
+        opacity: 0;
+        transform: scale(0.95) translateY(8px);
+    }
+    to {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+@keyframes cs-drawer-in {
+    from {
+        opacity: 0;
+        transform: translateX(-24px);
+    }
+    to {
+        opacity: 1;
+        transform: translateX(0);
+    }
+}
+
+@keyframes cs-dropdown-in {
+    from {
+        opacity: 0;
+        transform: translateY(-6px) scale(0.97);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+    }
+}
+
+@keyframes cs-float-slow {
+    0%,
+    100% {
+        transform: translateY(0px);
+    }
+    50% {
+        transform: translateY(-6px);
+    }
+}
+
+@keyframes cs-pointer-ripple {
+    0% {
+        opacity: 0.72;
+        transform: translate(-50%, -50%) scale(0.2);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(1);
+    }
+}
+
+@keyframes cs-inner-ripple {
+    0% {
+        opacity: 0.45;
+        transform: translate(-50%, -50%) scale(0);
+    }
+    100% {
+        opacity: 0;
+        transform: translate(-50%, -50%) scale(2.6);
+    }
+}
+
+@layer utilities {
+    .cs-fade-up {
+        animation: cs-fade-up 0.48s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .cs-fade-in {
+        animation: cs-fade-in 0.28s ease-out both;
+    }
+
+    .cs-scale-in {
+        animation: cs-scale-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .cs-drawer-in {
+        animation: cs-drawer-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .cs-dropdown-in {
+        animation: cs-dropdown-in 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+
+    .cs-float-slow {
+        animation: cs-float-slow 6s ease-in-out infinite;
+    }
+
+    .cs-delay-1 {
+        animation-delay: 60ms;
+    }
+    .cs-delay-2 {
+        animation-delay: 120ms;
+    }
+    .cs-delay-3 {
+        animation-delay: 180ms;
+    }
+    .cs-delay-4 {
+        animation-delay: 240ms;
+    }
+    .cs-delay-5 {
+        animation-delay: 300ms;
+    }
+}
+
+@layer components {
+    /* Luxury elevated card with refined hover depth & subtle border glow */
+    .cs-card-luxury {
+        transition:
+            transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+            box-shadow 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+            border-color 0.25s ease;
+        box-shadow:
+            0 1px 2px rgba(15, 23, 42, 0.04),
+            0 8px 24px -12px rgba(15, 23, 42, 0.08);
+    }
+
+    .cs-card-luxury:hover {
+        transform: translateY(-3px);
+        box-shadow:
+            0 4px 12px -2px rgba(37, 99, 235, 0.08),
+            0 18px 36px -14px rgba(15, 23, 42, 0.14);
+    }
+
+    .dark .cs-card-luxury {
+        box-shadow:
+            inset 0 1px 0 0 rgba(255, 255, 255, 0.05),
+            0 10px 30px -15px rgba(0, 0, 0, 0.55);
+    }
+
+    .dark .cs-card-luxury:hover {
+        box-shadow:
+            inset 0 1px 0 0 rgba(255, 255, 255, 0.09),
+            0 16px 38px -14px rgba(37, 99, 235, 0.22);
+    }
+
+    /* Luxury button with diagonal light sheen on hover */
+    .cs-btn-luxury {
+        position: relative;
+        overflow: hidden;
+        transition:
+            transform 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+            box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1),
+            opacity 0.2s ease;
+    }
+
+    .cs-btn-luxury::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        width: 55%;
+        background: linear-gradient(
+            115deg,
+            transparent 0%,
+            rgba(255, 255, 255, 0.28) 50%,
+            transparent 100%
+        );
+        transform: translateX(-140%) skewX(-18deg);
+        transition: transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+        pointer-events: none;
+    }
+
+    .cs-btn-luxury:hover:not(:disabled)::after {
+        transform: translateX(240%) skewX(-18deg);
+    }
+
+    .cs-btn-luxury:hover:not(:disabled) {
+        box-shadow: 0 10px 24px -8px rgba(59, 130, 246, 0.45);
+    }
+
+    /* Global pointer click ripple ring */
+    .cs-pointer-ripple {
+        position: fixed;
+        width: 48px;
+        height: 48px;
+        border-radius: 9999px;
+        pointer-events: none;
+        z-index: 9999;
+        background: radial-gradient(
+            circle,
+            rgba(99, 102, 241, 0.28) 0%,
+            rgba(59, 130, 246, 0.14) 45%,
+            transparent 72%
+        );
+        border: 1.5px solid rgba(99, 102, 241, 0.45);
+        animation: cs-pointer-ripple 0.46s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    .dark .cs-pointer-ripple {
+        background: radial-gradient(
+            circle,
+            rgba(129, 140, 248, 0.34) 0%,
+            rgba(96, 165, 250, 0.16) 45%,
+            transparent 72%
+        );
+        border-color: rgba(165, 180, 252, 0.55);
+    }
+
+    /* Contained ripple inside .cs-btn-luxury */
+    .cs-inner-ripple {
+        position: absolute;
+        width: 90px;
+        height: 90px;
+        border-radius: 9999px;
+        pointer-events: none;
+        background: radial-gradient(circle, rgba(255, 255, 255, 0.48) 0%, transparent 70%);
+        animation: cs-inner-ripple 0.52s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html {
+        scroll-behavior: auto;
+    }
+    .cs-fade-up,
+    .cs-fade-in,
+    .cs-scale-in,
+    .cs-drawer-in,
+    .cs-dropdown-in,
+    .cs-float-slow,
+    .cs-pointer-ripple,
+    .cs-inner-ripple {
+        animation: none !important;
+    }
+    .cs-card-luxury,
+    .cs-btn-luxury,
+    .cs-btn-luxury::after {
+        transition: none !important;
+    }
+}

@@ -8,7 +8,7 @@ import { Button, inputCls } from '@/Components/UI';
 const ChatMessage = memo(function ChatMessage({ m }) {
   return (
     <div
-      className={`flex items-start gap-3 ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
+      className={`cs-fade-up flex items-start gap-3 ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}
     >
       {m.role !== 'user' && (
         <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white shadow-xs">
@@ -93,7 +93,7 @@ export default function Chat({ messages = [] }) {
 
   return (
     <AppLayout title="AI Assistant">
-      <div className="mx-auto flex h-[calc(100dvh-10rem)] min-h-[420px] max-w-4xl flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-lg dark:border-slate-700 dark:bg-[#0F172A]">
+      <div className="cs-fade-up mx-auto flex h-[calc(100dvh-10rem)] min-h-[420px] max-w-4xl flex-col overflow-hidden rounded-3xl border border-slate-200/90 bg-white/95 shadow-2xl shadow-slate-900/5 backdrop-blur-xl dark:border-slate-700/80 dark:bg-[#0F172A]/95 dark:shadow-black/40">
         {/* Assistant Header */}
         <div className="flex items-center justify-between border-b border-slate-100 bg-slate-50/70 px-5 py-3.5 dark:border-slate-700/80 dark:bg-[#0A0F1E]">
           <div className="flex items-center gap-3">

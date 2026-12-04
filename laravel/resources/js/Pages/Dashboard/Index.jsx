@@ -67,7 +67,7 @@ export default function Index({ active, recent = [], availability = {}, notifica
         {/* ============================================================== */}
         {/* 1. HERO GREETING BANNER (Blue-Violet Gradient + Campus Graphic) */}
         {/* ============================================================== */}
-        <div className="relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 p-6 text-white shadow-xl shadow-blue-500/10 sm:p-8">
+        <div className="cs-fade-up relative overflow-hidden rounded-3xl bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 p-6 text-white shadow-2xl shadow-blue-600/20 ring-1 ring-white/15 sm:p-8">
           {/* Decorative glowing background elements */}
           <div className="absolute -top-24 -right-24 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
           <div className="absolute -bottom-24 -left-24 h-64 w-64 rounded-full bg-purple-500/20 blur-2xl" />
@@ -88,7 +88,7 @@ export default function Index({ active, recent = [], availability = {}, notifica
               <div className="pt-2">
                 <Link
                   href={route('facilities.index', 'library')}
-                  className="inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-2.5 text-sm font-bold text-blue-700 shadow-md transition hover:bg-blue-50 hover:shadow-lg active:scale-95"
+                  className="cs-btn-luxury inline-flex items-center gap-2 rounded-2xl bg-white px-5 py-2.5 text-sm font-bold text-blue-700 shadow-lg transition hover:bg-blue-50"
                 >
                   <span>Explore Facilities</span>
                   <ArrowRight className="h-4 w-4" />
@@ -155,7 +155,7 @@ export default function Index({ active, recent = [], availability = {}, notifica
         {/* ============================================================== */}
         <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
           {/* Card 1: Active Booking */}
-          <div className="group rounded-2xl border border-blue-100 bg-white p-5 shadow-xs transition hover:shadow-md dark:border-slate-800 dark:bg-slate-900/80">
+          <div className="cs-card-luxury cs-fade-up cs-delay-1 group rounded-2xl border border-blue-100/90 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/85">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/50 dark:text-blue-400">
                 <Calendar className="h-5 w-5" />
@@ -175,7 +175,7 @@ export default function Index({ active, recent = [], availability = {}, notifica
           </div>
 
           {/* Card 2: Your Rating */}
-          <div className="group rounded-2xl border border-purple-100 bg-white p-5 shadow-xs transition hover:shadow-md dark:border-slate-800 dark:bg-slate-900/80">
+          <div className="cs-card-luxury cs-fade-up cs-delay-2 group rounded-2xl border border-purple-100/90 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/85">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-purple-50 text-purple-600 dark:bg-purple-950/50 dark:text-purple-400">
                 <Star className="h-5 w-5 fill-purple-600 dark:fill-purple-400" />
@@ -195,7 +195,7 @@ export default function Index({ active, recent = [], availability = {}, notifica
           </div>
 
           {/* Card 3: Total Bookings */}
-          <div className="group rounded-2xl border border-emerald-100 bg-white p-5 shadow-xs transition hover:shadow-md dark:border-slate-800 dark:bg-slate-900/80">
+          <div className="cs-card-luxury cs-fade-up cs-delay-3 group rounded-2xl border border-emerald-100/90 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/85">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600 dark:bg-emerald-950/50 dark:text-emerald-400">
                 <CheckCircle2 className="h-5 w-5" />
@@ -215,7 +215,7 @@ export default function Index({ active, recent = [], availability = {}, notifica
           </div>
 
           {/* Card 4: Unread Notifications */}
-          <div className="group rounded-2xl border border-amber-100 bg-white p-5 shadow-xs transition hover:shadow-md dark:border-slate-800 dark:bg-slate-900/80">
+          <div className="cs-card-luxury cs-fade-up cs-delay-4 group rounded-2xl border border-amber-100/90 bg-white p-5 dark:border-slate-800 dark:bg-slate-900/85">
             <div className="flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-amber-50 text-amber-500 dark:bg-amber-950/50 dark:text-amber-400">
                 <Bell className="h-5 w-5" />
@@ -257,7 +257,7 @@ export default function Index({ active, recent = [], availability = {}, notifica
             {/* 3 Facility Cards Grid */}
             <div className="grid gap-4 sm:grid-cols-3">
               {/* Card 1: Library */}
-              <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs transition hover:-translate-y-1 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900">
+              <div className="cs-card-luxury flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900">
                 <div className="relative h-32 w-full overflow-hidden bg-slate-100">
                   <img
                     src="/images/library.jpg"
@@ -291,7 +291,7 @@ export default function Index({ active, recent = [], availability = {}, notifica
               </div>
 
               {/* Card 2: Saung */}
-              <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs transition hover:-translate-y-1 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900">
+              <div className="cs-card-luxury flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900">
                 <div className="relative h-32 w-full overflow-hidden bg-slate-100">
                   <img
                     src="/images/saung.jpg"
@@ -327,7 +327,7 @@ export default function Index({ active, recent = [], availability = {}, notifica
               </div>
 
               {/* Card 3: Rooms */}
-              <div className="flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-xs transition hover:-translate-y-1 hover:shadow-lg dark:border-slate-800 dark:bg-slate-900">
+              <div className="cs-card-luxury flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white dark:border-slate-800 dark:bg-slate-900">
                 <div className="relative h-32 w-full overflow-hidden bg-slate-100">
                   <img
                     src="/images/room.jpg"
@@ -365,7 +365,7 @@ export default function Index({ active, recent = [], availability = {}, notifica
           {/* RIGHT 1 COL: YOUR BOOKING + AI ASSISTANT PROMO */}
           <div className="space-y-4">
             {/* Widget: Your Booking */}
-            <div className="rounded-2xl border border-slate-200/80 bg-white p-5 shadow-xs dark:border-slate-800 dark:bg-slate-900">
+            <div className="cs-card-luxury rounded-2xl border border-slate-200/80 bg-white p-5 dark:border-slate-800 dark:bg-slate-900">
               <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-slate-800">
                 <h3 className="font-bold text-slate-900 dark:text-white">Your Booking</h3>
                 <Link href={route('bookings.index')} className="text-xs font-semibold text-blue-600 hover:underline dark:text-blue-400">
@@ -438,7 +438,7 @@ export default function Index({ active, recent = [], availability = {}, notifica
             </div>
 
             {/* Widget: AI Assistant Banner (Matching Mockup Image 2) */}
-            <div className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-600 via-purple-600 to-violet-700 p-5 text-white shadow-md shadow-indigo-500/10">
+            <div className="cs-card-luxury relative overflow-hidden rounded-2xl bg-gradient-to-br from-indigo-600 via-purple-600 to-violet-700 p-5 text-white ring-1 ring-white/15">
               <div className="relative z-10 space-y-2">
                 <div className="flex items-center gap-2">
                   <Sparkles className="h-4 w-4 text-amber-300" />
